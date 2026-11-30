@@ -5,6 +5,7 @@
 #include <vector>
 #include <functional>
 #include <utility>
+#include <chrono>
 
 #include <openxr/openxr.h>
 
@@ -27,6 +28,8 @@ public:
     bool PollEvents();
     bool RequestStop();
     bool CreateSessionFromCurrentContext();
+    bool BeginXRFrame();
+    bool EndXRFrame(uint32_t leftTexture, uint32_t rightTexture);
     bool RenderFrame(uint32_t leftTexture, uint32_t rightTexture);
     bool InspectViewConfiguration();
     bool CreateColorSwapchains();
@@ -34,6 +37,8 @@ public:
     bool HasCopiedStereoFrame() const;
     bool HasSubmittedProjectionLayer() const;
     bool IsTrackingUnavailable() const;
+    bool GetEyeResolution(uint32_t eye, uint32_t &width,
+                          uint32_t &height) const;
 
     XrInstance GetInstance() const;
     XrSystemId GetSystemId() const;
@@ -47,9 +52,10 @@ public:
     {
         calibrationPoseObserver_ = std::move(cb);
     }
-    void SetTrackedPoseObserver(std::function<bool(const XrPosef&)> cb)
+    void SetTrackedViewsObserver(
+        std::function<bool(const XrView &, const XrView &)> cb)
     {
-        trackedPoseObserver_ = std::move(cb);
+        trackedViewsObserver_ = std::move(cb);
     }
     // AKM END
 
@@ -82,7 +88,17 @@ private:
     bool projectionLayerSubmitted_ = false;
     bool trackingUnavailable_ = false;
     bool waitingForCameraReported_ = false;
+    bool displayRefreshRateExtension_ = false;
+    bool frameBegun_ = false;
+    bool frameShouldRender_ = false;
+    bool frameHasViews_ = false;
+    bool frameSucceeded_ = true;
+    XrFrameState activeFrameState_{XR_TYPE_FRAME_STATE};
+    XrView activeViews_[2]{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
     uint64_t frameCount_ = 0;
+    std::chrono::steady_clock::time_point frameWindowStart_{};
+    double lastBeginCpuMs_ = 0.0;
+    double lastCameraRenderCpuMs_ = 0.0;
     std::vector<EyeSwapchain> eyeSwapchains_;
 
     std::string status_ = "Not initialized";
@@ -95,12 +111,13 @@ private:
     bool CopyStereoFrame(uint32_t leftTexture, uint32_t rightTexture);
     ViewLocationResult LocateStereoViews(XrTime displayTime, XrView (&views)[2]);
     bool ProcessSwapchainImages(const uint32_t *sourceTextures);
+    void RequestPreferredRefreshRate();
     void DestroyColorSwapchains();
     void DestroySession();
 
     // AKM ADD
     std::function<void(const XrPosef&)> calibrationPoseObserver_;
-    std::function<bool(const XrPosef&)> trackedPoseObserver_;
+    std::function<bool(const XrView &, const XrView &)> trackedViewsObserver_;
     // AKM END
 
 };

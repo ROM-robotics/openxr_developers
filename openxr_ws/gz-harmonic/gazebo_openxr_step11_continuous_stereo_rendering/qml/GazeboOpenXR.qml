@@ -70,12 +70,25 @@ Rectangle {
                 onClicked: GazeboOpenXR.StartVR()
             }
 
-            Button {
-                objectName: "stopButton"
-                text: "Stop VR Session"
+            RowLayout {
                 Layout.fillWidth: true
+                spacing: 8
 
-                onClicked: GazeboOpenXR.StopVR()
+                Button {
+                    objectName: "stopButton"
+                    text: "Stop VR Session"
+                    Layout.fillWidth: true
+
+                    onClicked: GazeboOpenXR.StopVR()
+                }
+
+                Button {
+                    objectName: "recenterButton"
+                    text: "Recenter VR View"
+                    Layout.fillWidth: true
+
+                    onClicked: GazeboOpenXR.RecenterVR()
+                }
             }
 
             Button {

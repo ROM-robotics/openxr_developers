@@ -209,12 +209,17 @@ cmake --build build -j8
 
 အရင် successful JSON ကို အစားထိုးမီ `quest_calibration.json.bak` အဖြစ် backup လုပ်သည်။ Report တွင် FLU mean tracking pose, axis delta, sample count, stability, LOCAL tracking-space, timestamp နှင့် validation state ပါသည်။ Raw sensor history နှင့် user ID မသိမ်းပါ။ အချက်အလက်များကို Gazebo camera တွင် အလိုအလျောက် မသုံးပါ။
 
-VR session အတွင်း tracking valid ဖြစ်သည့် frame တစ်ခုစီတွင် Quest head pose ကို Gazebo FLU သို့ပြောင်းပြီး stereo camera ကို OpenXR swapchain copy မတိုင်မီ update/render လုပ်သည်။ ပထမ valid pose ကို neutral အဖြစ်ယူသည်။ Headset position delta ကို metre အချိုး 1:1 ဖြင့် camera center `(0, 0, 2)` m ထဲ ပေါင်းထည့်ပြီး rotation ကို neutral orientation မှတွက်သည်။ Eye offset များသည် ±0.032 m ဖြစ်ပြီး relative head rotation နှင့်အတူ လိုက်ရွေ့သည်။ Calibration JSON သည် validation/report အတွက်ဖြစ်ပြီး runtime neutral pose အဖြစ် မဖတ်ပါ။
+VR frame တစ်ခုစီတွင် `BeginXRFrame()` က predicted display time နှင့် stereo view များကို locate လုပ်သည်။ Valid view များကို Gazebo camera observer ဆီပေးပြီး camera pose/projection ကို update/render လုပ်ပြီးမှ `EndXRFrame()` က swapchain copy နှင့် projection submission ကို လုပ်သည်။ Begin အောင်မြင်သော frame တစ်ခုစီကို End တစ်ကြိမ်တိတိ ခေါ်ရသည်။ `RenderFrame()` သည် ယခင် caller များအတွက် wrapper အဖြစ်ကျန်သည်။
+
+Gazebo camera များသည် OpenXR eye တစ်ဖက်ချင်းစီ၏ runtime pose ကို FLU ပြောင်းပြီး fixed simulation-world anchor `(0, 0, 2)` m မှာထားသည်။ ပထမ valid HMD pose ကို tracking neutral အဖြစ်ယူပြီး `Recenter VR View` ခလုတ်နှိပ်လျှင် နောက် valid pose ကို neutral အသစ်အဖြစ်ယူသည်။ Tracking pose နှင့် simulation-world anchor ကို သီးခြားထားသည်။ Eye separation ကို fixed IPD မှမယူဘဲ runtime view positions မှယူသည်။ Eye တစ်ဖက်စီ၏ OpenXR FOV မှ asymmetric projection matrix ကိုတွက်သည်။ Camera resolution ကို runtime ကပေးသော swapchain recommended dimensions နှင့်ညှိသည်။
+
+`quest_calibration.json` သည် calibration hold များ၏ validation/report ဖြစ်ပြီး reusable rigid transform မသိမ်းထားပါ။ ထို့ကြောင့် runtime world anchor ကို calibration JSON မှ load မလုပ်ပါ။ လက်ရှိ runtime alignment သည် neutral pose နှင့် recenter flow ကိုအသုံးပြုသည်။
+
+Runtime က `XR_FB_display_refresh_rate` extension နှင့် 90 Hz ကို advertise လုပ်မှသာ 90 Hz ကို request လုပ်သည်။ Frame log တွင် `appHz`, runtime predicted `predictedHz`, `Begin total ms`, `Camera CPU ms` တို့ကို ထုတ်ပေးသည်။ Texture blit ပြီး `glFinish()` ဖြင့် CPU ကိုမတားတော့ဘဲ `glFlush()` လုပ်သည်။ GPU time နှင့် WiVRn latency ကို headset ပေါ်တွင် တိုင်းတာရန်လိုသည်။
 
 ## 10. Safety and accuracy
 
 - လက်ရှိ hold စုစုပေါင်းသည် **3 မိနစ် 45 စက္ကန့်** ဖြစ်ပြီး state ကြားရွှေ့ချိန် မပါသေးပါ။
 - ±90-degree head pitch/roll နှင့် ±0.2m movement ကို မလုံခြုံပါက အတင်းမလုပ်ပါနှင့်။ အထူးသဖြင့် headset တပ်လျက်ရပ်နေစဉ် မလုပ်နိုင်ပါက cancel လုပ်ပါ။
 - Rotation target သည် 90 degree ဖြစ်ပြီး Euler component များကို တိုက်ရိုက်မယှဉ်ဘဲ quaternion angular error ကိုစစ်သည်။ Position target သည် 0.2m ဖြစ်ပြီး target ၏ အနည်းဆုံး 65% နှင့် မျှော်မှန်း axis ၏ 1.2x dominance ကိုစစ်သည်။ Rotation-neutral တွင် orientation ကိုသာ၊ position-neutral တွင် position နှင့် orientation နှစ်ခုလုံးကိုစစ်သည်။ အောင်မြင်ခြင်းသည် arbitrary coordinate transform အပြည့်အဝရပြီဟု မဆိုလိုပါ။
-- Headset tracking `LOCAL` origin ကို recenter လုပ်ပါက VR session ကို restart လုပ်ပြီး rotation-neutral pose အသစ်ဖမ်းပါ။
-- Runtime က rotation နှင့် headset position delta နှစ်ခုလုံးကို neutral pose အပေါ်မူတည်ပြီး လိုက်သည်။ Tracking `LOCAL` ကို recenter လုပ်ပါက session ကို restart လုပ်ရန်လိုသည်။ Calibration pass ဖြစ်ခြင်းသည် Gazebo scene တစ်ခုလုံးနှင့် OpenXR `LOCAL` world ကြား global origin alignment ကို အလိုအလျောက် မသတ်မှတ်ပါ။
+- Runtime က rotation နှင့် headset position delta နှစ်ခုလုံးကို neutral pose အပေါ်မူတည်ပြီး လိုက်သည်။ `Recenter VR View` ခလုတ်က လက်ရှိ valid pose ကို neutral အသစ်အဖြစ် သတ်မှတ်သည်။ Calibration pass ဖြစ်ခြင်းသည် Gazebo scene တစ်ခုလုံးနှင့် OpenXR `LOCAL` world ကြား global origin alignment ကို အလိုအလျောက် မသတ်မှတ်ပါ။

@@ -4,8 +4,10 @@
 #include "XRPoseConverter.hh"
 
 #include <iostream>
+#include <cmath>
 
 #include <gz/math/Angle.hh>
+#include <gz/math/Matrix4.hh>
 #include <gz/math/Pose3.hh>
 #include <gz/rendering/Camera.hh>
 #include <gz/rendering/RenderEngine.hh>
@@ -67,11 +69,8 @@ bool XRCamera::CreateStereoCameras()
         return true;
     }
 
-    constexpr unsigned int width = 1024;
-    constexpr unsigned int height = 1024;
-    constexpr double halfIPD = 0.032;
-
-    const auto createEye = [&](const std::string &name, double y)
+    const auto createEye = [&](const std::string &name,
+                               uint32_t width, uint32_t height)
     {
         auto camera = scene_->CreateCamera(name);
         if (camera)
@@ -79,17 +78,16 @@ bool XRCamera::CreateStereoCameras()
             camera->SetImageWidth(width);
             camera->SetImageHeight(height);
             camera->SetAspectRatio(static_cast<double>(width) / height);
-            camera->SetHFOV(gz::math::Angle(1.57));
             camera->SetNearClipPlane(0.05);
             camera->SetFarClipPlane(1000.0);
-            camera->SetLocalPose(gz::math::Pose3d(0, y, 2.0, 0, 0, 0));
             scene_->RootVisual()->AddChild(camera);
+            camera->SetWorldPose(worldAnchor_);
         }
         return camera;
     };
 
-    leftEye_ = createEye("xr_left_eye", halfIPD);
-    rightEye_ = createEye("xr_right_eye", -halfIPD);
+    leftEye_ = createEye("xr_left_eye", leftWidth_, leftHeight_);
+    rightEye_ = createEye("xr_right_eye", rightWidth_, rightHeight_);
     if (!leftEye_ || !rightEye_)
     {
         std::cerr << "[XRCamera] Stereo camera creation failed" << std::endl;
@@ -100,8 +98,38 @@ bool XRCamera::CreateStereoCameras()
     std::cout << "[XRCamera] Stereo Cameras Created\n"
               << "Left: " << leftEye_->Name()
               << "\nRight: " << rightEye_->Name()
-              << "\nResolution: " << width << " x " << height
-              << " per eye\nDiagnostic IPD: 0.064 m" << std::endl;
+              << "\nResolution: " << leftWidth_ << " x " << leftHeight_
+              << " left, " << rightWidth_ << " x " << rightHeight_
+              << " right\nEye poses: runtime supplied" << std::endl;
+    return true;
+}
+
+bool XRCamera::ConfigureEyeResolution(
+    uint32_t leftWidth, uint32_t leftHeight,
+    uint32_t rightWidth, uint32_t rightHeight)
+{
+    if (!leftWidth || !leftHeight || !rightWidth || !rightHeight)
+        return false;
+    if (leftWidth_ == leftWidth && leftHeight_ == leftHeight &&
+        rightWidth_ == rightWidth && rightHeight_ == rightHeight)
+        return true;
+    leftWidth_ = leftWidth;
+    leftHeight_ = leftHeight;
+    rightWidth_ = rightWidth;
+    rightHeight_ = rightHeight;
+    if (!leftEye_ || !rightEye_)
+        return true;
+    leftEye_->SetImageWidth(leftWidth_);
+    leftEye_->SetImageHeight(leftHeight_);
+    leftEye_->SetAspectRatio(static_cast<double>(leftWidth_) / leftHeight_);
+    rightEye_->SetImageWidth(rightWidth_);
+    rightEye_->SetImageHeight(rightHeight_);
+    rightEye_->SetAspectRatio(static_cast<double>(rightWidth_) / rightHeight_);
+    textureValidationAttempted_ = false;
+    textureValidationReady_ = false;
+    std::cout << "[XRCamera] Runtime eye resolution: " << leftWidth_ << "x"
+              << leftHeight_ << " / " << rightWidth_ << "x" << rightHeight_
+              << std::endl;
     return true;
 }
 
@@ -156,12 +184,6 @@ bool XRCamera::UpdateStereoFrame()
     }
 
     using Clock = std::chrono::steady_clock;
-    constexpr auto interval = std::chrono::milliseconds(100);
-    if (Clock::now() - lastStereoRender_ < interval)
-    {
-        return true;
-    }
-
     scene_->PreRender();
     leftEye_->Render();
     rightEye_->Render();
@@ -178,7 +200,8 @@ bool XRCamera::UpdateStereoFrame()
         std::cerr << "[XRCamera] Invalid updated stereo textures" << std::endl;
         return false;
     }
-    if (left != leftTextureId_ || right != rightTextureId_)
+    if (left != leftTextureId_ || right != rightTextureId_ ||
+        !textureValidationAttempted_)
     {
         leftTextureId_ = left;
         rightTextureId_ = right;
@@ -201,7 +224,8 @@ bool XRCamera::UpdateStereoFrame()
     return true;
 }
 
-bool XRCamera::UpdateTrackedPose(const XrPosef &headPose)
+bool XRCamera::UpdateTrackedViews(const XrView &leftView,
+                                  const XrView &rightView)
 {
     if (!stereoRenderReady_ || !scene_ || !scene_->IsInitialized() ||
         !leftEye_ || !rightEye_)
@@ -209,37 +233,48 @@ bool XRCamera::UpdateTrackedPose(const XrPosef &headPose)
         return false;
     }
 
-    const auto current = XRPoseConverter::Orientation(headPose.orientation);
-    const auto currentPosition = XRPoseConverter::Position(headPose.position);
-    if (!neutralHeadOrientation_ || !neutralHeadPosition_)
+    const auto leftPose = XRPoseConverter::Convert(leftView.pose);
+    const auto rightPose = XRPoseConverter::Convert(rightView.pose);
+    const gz::math::Pose3d trackingPose(
+        (leftPose.Pos() + rightPose.Pos()) * 0.5, leftPose.Rot());
+    if (!neutralTrackingPose_ || recenterRequested_)
     {
-        neutralHeadOrientation_ = current;
-        neutralHeadPosition_ = currentPosition;
-        std::cout << "[XRCamera] Head pose neutral captured; "
-                     "camera center is (0, 0, 2) m" << std::endl;
+        neutralTrackingPose_ = trackingPose;
+        recenterRequested_ = false;
+        std::cout << "[XRCamera] Tracking origin aligned to Gazebo world "
+                     "anchor (0, 0, 2) m" << std::endl;
     }
-
-    // Remove the first valid head pose. Position deltas are expressed in the
-    // OpenXR LOCAL basis and converted to Gazebo FLU; rotations are made
-    // relative to the startup orientation. Both axes remain 1:1 in metres.
-    auto relative = neutralHeadOrientation_->Inverse() * current;
-    relative.Normalize();
-    const auto headTranslation = currentPosition - *neutralHeadPosition_;
-
-    constexpr double halfIPD = 0.032;
-    const gz::math::Vector3d neutralCameraCenter(0, 0, 2.0);
-    const auto cameraCenter = neutralCameraCenter + headTranslation;
     const auto updateEye = [&](const gz::rendering::CameraPtr &eye,
-                               double localY)
+                               const gz::math::Pose3d &eyePose,
+                               const XrFovf &fov)
     {
-        const auto rotatedOffset = relative.RotateVector(
-            gz::math::Vector3d(0, localY, 0));
-        eye->SetLocalPose(gz::math::Pose3d(
-            cameraCenter + rotatedOffset,
-            relative));
+        eye->SetWorldPose(worldAnchor_ * neutralTrackingPose_->Inverse() * eyePose);
+        const double left = std::tan(fov.angleLeft);
+        const double right = std::tan(fov.angleRight);
+        const double down = std::tan(fov.angleDown);
+        const double up = std::tan(fov.angleUp);
+        if (!(right > left && up > down))
+            return false;
+        constexpr double nearClip = 0.05;
+        constexpr double farClip = 1000.0;
+        const double invW = 1.0 / (right - left);
+        const double invH = 1.0 / (up - down);
+        gz::math::Matrix4d projection;
+        projection.Set(
+            2.0 * invW, 0, (right + left) * invW, 0,
+            0, 2.0 * invH, (up + down) * invH, 0,
+            0, 0, -(farClip + nearClip) / (farClip - nearClip),
+            -2.0 * farClip * nearClip / (farClip - nearClip),
+            0, 0, -1, 0);
+        eye->SetProjectionMatrix(projection);
+        return true;
     };
-    updateEye(leftEye_, halfIPD);
-    updateEye(rightEye_, -halfIPD);
+    if (!updateEye(leftEye_, leftPose, leftView.fov) ||
+        !updateEye(rightEye_, rightPose, rightView.fov))
+    {
+        std::cerr << "[XRCamera] Invalid runtime per-eye FOV" << std::endl;
+        return false;
+    }
 
     // XRRuntime invokes this callback after xrLocateViews and before copying
     // the camera textures into the OpenXR swapchains.
@@ -259,7 +294,8 @@ bool XRCamera::UpdateTrackedPose(const XrPosef &headPose)
         std::cerr << "[XRCamera] Invalid tracked stereo textures" << std::endl;
         return false;
     }
-    if (left != leftTextureId_ || right != rightTextureId_)
+    if (left != leftTextureId_ || right != rightTextureId_ ||
+        !textureValidationAttempted_)
     {
         leftTextureId_ = left;
         rightTextureId_ = right;
@@ -275,6 +311,11 @@ bool XRCamera::UpdateTrackedPose(const XrPosef &headPose)
 
     ++stereoFrameCount_;
     return true;
+}
+
+void XRCamera::RequestRecenter()
+{
+    recenterRequested_ = true;
 }
 
 bool XRCamera::StereoRenderAttempted() const
@@ -357,6 +398,8 @@ void XRCamera::Reset()
     rightTextureId_ = 0;
     lastStereoRender_ = {};
     stereoFrameCount_ = 0;
-    neutralHeadOrientation_.reset();
-    neutralHeadPosition_.reset();
+    neutralTrackingPose_.reset();
+    recenterRequested_ = false;
+    leftWidth_ = rightWidth_ = 1024;
+    leftHeight_ = rightHeight_ = 1024;
 }

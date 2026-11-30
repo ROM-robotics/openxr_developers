@@ -18,10 +18,10 @@ GazeboOpenXR::GazeboOpenXR()
             calibration_.AddOpenXRPose(headPose);
         }
     );
-    runtime_.SetTrackedPoseObserver(
-        [this](const XrPosef &headPose)
+    runtime_.SetTrackedViewsObserver(
+        [this](const XrView &leftView, const XrView &rightView)
         {
-            return xrCamera_.UpdateTrackedPose(headPose);
+            return xrCamera_.UpdateTrackedViews(leftView, rightView);
         }
     );
 }
@@ -121,6 +121,12 @@ QString GazeboOpenXR::calibrationReportPath() const
 void GazeboOpenXR::StopVR()
 {
     stopRequested_.store(true);
+}
+
+void GazeboOpenXR::RecenterVR()
+{
+    xrCamera_.RequestRecenter();
+    SetStatus("Recenter requested; hold the desired neutral pose");
 }
 
 void GazeboOpenXR::TestStereoRendering()
@@ -390,7 +396,7 @@ void GazeboOpenXR::OnRender()
         if (!swapchainCreationFailed_ &&
             !runtime_.AreColorSwapchainsReady())
         {
-            if (!runtime_.CreateColorSwapchains())
+        if (!runtime_.CreateColorSwapchains())
             {
                 swapchainCreationFailed_ = true;
                 const QString error =
@@ -411,11 +417,30 @@ void GazeboOpenXR::OnRender()
             }
         }
 
+        if (runtime_.AreColorSwapchainsReady())
+        {
+            uint32_t leftWidth = 0, leftHeight = 0;
+            uint32_t rightWidth = 0, rightHeight = 0;
+            if (runtime_.GetEyeResolution(0, leftWidth, leftHeight) &&
+                runtime_.GetEyeResolution(1, rightWidth, rightHeight) &&
+                !xrCamera_.ConfigureEyeResolution(
+                    leftWidth, leftHeight, rightWidth, rightHeight))
+            {
+                cameraUpdateFailed_ = true;
+                PostStatus("Failed to configure Gazebo eye camera resolution");
+            }
+        }
+
         const bool previouslySubmitted = runtime_.HasSubmittedProjectionLayer();
         const bool trackingWasUnavailable = runtime_.IsTrackingUnavailable();
-        if (!runtime_.RenderFrame(
+        bool frameOk = runtime_.BeginXRFrame();
+        if (frameOk)
+        {
+            frameOk = runtime_.EndXRFrame(
                 cameraUpdateFailed_ ? 0 : xrCamera_.GetLeftTextureId(),
-                cameraUpdateFailed_ ? 0 : xrCamera_.GetRightTextureId()))
+                cameraUpdateFailed_ ? 0 : xrCamera_.GetRightTextureId());
+        }
+        if (!frameOk)
         {
             const QString error = QString::fromStdString(runtime_.GetStatus());
             if (!runtime_.RequestStop())

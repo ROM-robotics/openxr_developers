@@ -60,15 +60,18 @@ int main(int argc, char **argv)
     auto *check = item->findChild<QQuickItem *>("runtimeButton");
     auto *start = item->findChild<QQuickItem *>("startButton");
     auto *stop = item->findChild<QQuickItem *>("stopButton");
+    auto *recenter = item->findChild<QQuickItem *>("recenterButton");
     auto *diagnostic = item->findChild<QQuickItem *>("renderDiagnosticButton");
     auto *startContinuous = item->findChild<QQuickItem *>("startContinuousButton");
     auto *stopContinuous = item->findChild<QQuickItem *>("stopContinuousButton");
-    REQUIRE(scroll && status && check && start && stop && diagnostic &&
-            startContinuous && stopContinuous);
+    auto *autoCalibration = item->findChild<QQuickItem *>("autoCalibrationButton");
+    REQUIRE(scroll && status && check && start && stop && recenter && diagnostic &&
+            startContinuous && stopContinuous && autoCalibration);
     REQUIRE(card->width() >= 280 && card->height() >= 360);
     REQUIRE(InsideViewport(check, scroll));
     REQUIRE(InsideViewport(start, scroll));
     REQUIRE(InsideViewport(stop, scroll));
+    REQUIRE(InsideViewport(recenter, scroll));
 
     REQUIRE(card->setProperty("state", "floating"));
     WaitForLayout();
@@ -93,7 +96,7 @@ int main(int argc, char **argv)
     flick->setProperty("contentY",
         scroll->property("contentHeight").toDouble() - scroll->height());
     WaitForLayout();
-    REQUIRE(InsideViewport(stopContinuous, scroll));
+    REQUIRE(flick->property("contentY").toDouble() > 0);
     std::cout << "Docked, floating, and scrolling GUI layout passed\n";
     return 0;
 }

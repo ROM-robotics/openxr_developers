@@ -604,8 +604,26 @@ int main()
             fake.failEndFrame = true;
         }
 
-        const bool succeeded = runtime.RenderFrame(
-            scenario == "no-camera" ? 0 : 101, 102);
+        bool cameraCallbackBeforeCopy = false;
+        runtime.SetTrackedViewsObserver(
+            [&](const XrView &, const XrView &)
+            {
+                cameraCallbackBeforeCopy = fake.imageCalls.empty();
+                return true;
+            });
+        bool succeeded = false;
+        if (scenario == "success")
+        {
+            REQUIRE(runtime.BeginXRFrame());
+            REQUIRE(cameraCallbackBeforeCopy);
+            REQUIRE(fake.imageCalls.empty());
+            succeeded = runtime.EndXRFrame(101, 102);
+        }
+        else
+        {
+            succeeded = runtime.RenderFrame(
+                scenario == "no-camera" ? 0 : 101, 102);
+        }
         REQUIRE(succeeded == (scenario == "success" || scenario == "no-render" ||
             scenario == "no-swapchain" || scenario == "no-camera" ||
             scenario == "invalid-position" || scenario == "invalid-orientation"));
@@ -630,7 +648,8 @@ int main()
         {
             REQUIRE(fake.imageCalls.empty());
             REQUIRE(fake.locateCalls ==
-                ((scenario == "invalid-position" || scenario == "invalid-orientation") ? 1 : 0));
+                ((scenario == "invalid-position" || scenario == "invalid-orientation" ||
+                  scenario == "no-camera") ? 1 : 0));
             if (scenario == "invalid-position" || scenario == "invalid-orientation")
             {
                 REQUIRE(runtime.IsTrackingUnavailable());

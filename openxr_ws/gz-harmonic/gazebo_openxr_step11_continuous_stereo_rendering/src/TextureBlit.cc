@@ -161,8 +161,11 @@ bool texture_blit::BlitTexture(uint32_t source, uint32_t destination)
         }
         else
         {
-            glFinish();
-            success = CheckGlError("waiting for blit");
+            // Keep the blit queued. OpenGL preserves command order in this
+            // context, and swapchain release / xrEndFrame provide the runtime
+            // handoff; a per-eye glFinish would stall the CPU every frame.
+            glFlush();
+            success = CheckGlError("flushing blit");
         }
     }
 

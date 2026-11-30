@@ -11,6 +11,7 @@
 #include <openxr/openxr_platform.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -58,6 +59,13 @@ bool XRRuntime::Initialize()
                 extension.extensionName,
                 XR_KHR_OPENGL_ENABLE_EXTENSION_NAME) == 0;
         });
+    displayRefreshRateExtension_ = std::any_of(
+        extensions.begin(), extensions.end(),
+        [](const XrExtensionProperties &extension)
+        {
+            return std::strcmp(extension.extensionName,
+                XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME) == 0;
+        });
 
     if (!openGlSupported)
     {
@@ -65,9 +73,10 @@ bool XRRuntime::Initialize()
         return false;
     }
 
-    const char *enabledExtensions[] = {
-        XR_KHR_OPENGL_ENABLE_EXTENSION_NAME
-    };
+    std::vector<const char *> enabledExtensions{
+        XR_KHR_OPENGL_ENABLE_EXTENSION_NAME};
+    if (displayRefreshRateExtension_)
+        enabledExtensions.push_back(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME);
 
     XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
     std::strncpy(
@@ -76,8 +85,9 @@ bool XRRuntime::Initialize()
         XR_MAX_APPLICATION_NAME_SIZE - 1);
     createInfo.applicationInfo.applicationVersion = 1;
     createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
-    createInfo.enabledExtensionCount = 1;
-    createInfo.enabledExtensionNames = enabledExtensions;
+    createInfo.enabledExtensionCount =
+        static_cast<uint32_t>(enabledExtensions.size());
+    createInfo.enabledExtensionNames = enabledExtensions.data();
 
     result = xrCreateInstance(&createInfo, &instance_);
     if (XR_FAILED(result))
@@ -308,6 +318,40 @@ bool XRRuntime::CreateSessionFromCurrentContext()
     return true;
 }
 
+void XRRuntime::RequestPreferredRefreshRate()
+{
+    if (!displayRefreshRateExtension_ || session_ == XR_NULL_HANDLE)
+        return;
+    PFN_xrEnumerateDisplayRefreshRatesFB enumerateRates = nullptr;
+    PFN_xrRequestDisplayRefreshRateFB requestRate = nullptr;
+    xrGetInstanceProcAddr(instance_, "xrEnumerateDisplayRefreshRatesFB",
+        reinterpret_cast<PFN_xrVoidFunction *>(&enumerateRates));
+    xrGetInstanceProcAddr(instance_, "xrRequestDisplayRefreshRateFB",
+        reinterpret_cast<PFN_xrVoidFunction *>(&requestRate));
+    if (!enumerateRates || !requestRate)
+        return;
+
+    uint32_t rateCount = 0;
+    XrResult result = enumerateRates(session_, 0, &rateCount, nullptr);
+    std::vector<float> rates(rateCount);
+    if (XR_SUCCEEDED(result) && rateCount > 0)
+        result = enumerateRates(session_, rateCount, &rateCount, rates.data());
+    const auto rate90 = std::find_if(rates.begin(), rates.end(),
+        [](float rate) { return std::abs(rate - 90.0f) < 0.1f; });
+    if (XR_SUCCEEDED(result) && rate90 != rates.end())
+    {
+        result = requestRate(session_, *rate90);
+        std::cout << "[XRRuntime] 90 Hz refresh request "
+                  << (XR_SUCCEEDED(result) ? "accepted" : "rejected")
+                  << std::endl;
+    }
+    else
+    {
+        std::cout << "[XRRuntime] Runtime does not advertise 90 Hz; "
+                     "keeping its selected refresh rate" << std::endl;
+    }
+}
+
 bool XRRuntime::PollEvents()
 {
     if (instance_ == XR_NULL_HANDLE)
@@ -339,6 +383,19 @@ bool XRRuntime::PollEvents()
             status_ = "OpenXR instance loss pending";
             Shutdown();
             return false;
+        }
+
+        if (displayRefreshRateExtension_ &&
+            event.type == XR_TYPE_EVENT_DATA_DISPLAY_REFRESH_RATE_CHANGED_FB)
+        {
+            const auto *rateEvent =
+                reinterpret_cast<const XrEventDataDisplayRefreshRateChangedFB *>(
+                    &event);
+            std::cout << "[XRRuntime] Display refresh changed "
+                      << rateEvent->fromDisplayRefreshRate << " -> "
+                      << rateEvent->toDisplayRefreshRate << " Hz"
+                      << std::endl;
+            continue;
         }
 
         if (event.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
@@ -378,6 +435,7 @@ bool XRRuntime::PollEvents()
 
                 sessionRunning_ = true;
                 frameCount_ = 0;
+                RequestPreferredRefreshRate();
                 std::cout << "[XRRuntime] Session started" << std::endl;
                 break;
             }
@@ -450,20 +508,20 @@ bool XRRuntime::RequestStop()
     return true;
 }
 
-bool XRRuntime::RenderFrame(uint32_t leftTexture, uint32_t rightTexture)
+bool XRRuntime::BeginXRFrame()
 {
-    if (!sessionRunning_ || session_ == XR_NULL_HANDLE)
+    const auto beginStarted = std::chrono::steady_clock::now();
+    if (frameWindowStart_.time_since_epoch().count() == 0)
+        frameWindowStart_ = beginStarted;
+    if (!sessionRunning_ || session_ == XR_NULL_HANDLE || frameBegun_)
     {
+        status_ = frameBegun_ ? "BeginXRFrame called before ending prior frame"
+                              : "OpenXR session is not running";
         return false;
     }
-
-    // AKM ADD
-    // STEP 32C / PHASE A: Frame timing. In the future split this section
-    // into a PrepareFrame() method, then update Gazebo camera poses before
-    // rendering. Do NOT add a second xrWaitFrame/xrBeginFrame call.
     XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
-    XrFrameState frameState{XR_TYPE_FRAME_STATE};
-    XrResult result = xrWaitFrame(session_, &waitInfo, &frameState);
+    activeFrameState_ = {XR_TYPE_FRAME_STATE};
+    XrResult result = xrWaitFrame(session_, &waitInfo, &activeFrameState_);
     if (XR_FAILED(result))
     {
         status_ = "xrWaitFrame failed: " +
@@ -479,98 +537,112 @@ bool XRRuntime::RenderFrame(uint32_t leftTexture, uint32_t rightTexture)
             std::to_string(static_cast<int>(result));
         return false;
     }
+    frameBegun_ = true;
+    frameShouldRender_ = activeFrameState_.shouldRender;
+    frameHasViews_ = false;
+    frameSucceeded_ = true;
+    lastCameraRenderCpuMs_ = 0.0;
+    activeViews_[0] = {XR_TYPE_VIEW};
+    activeViews_[1] = {XR_TYPE_VIEW};
 
-    // AKM END
-
-    // AKM ADD
-    // STEP 32C / PHASE B: Locate eye poses BEFORE Gazebo camera rendering
-    // when doing the two-phase refactor. For now this stays unchanged and
-    // the poses are used for projection only.
-    XrView views[2]{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
-    XrCompositionLayerProjectionView projectionViews[2]{
-        {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW},
-        {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
-    XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
-    const XrCompositionLayerBaseHeader *layers[1]{};
-    uint32_t layerCount = 0;
-    bool frameSucceeded = true;
-    if (frameState.shouldRender && swapchainsReady_ && !framePreparationFailed_ &&
-        leftTexture && rightTexture)
+    if (frameShouldRender_ && swapchainsReady_ && !framePreparationFailed_)
     {
         waitingForCameraReported_ = false;
-        const auto location = LocateStereoViews(frameState.predictedDisplayTime, views);
+        const auto location = LocateStereoViews(
+            activeFrameState_.predictedDisplayTime, activeViews_);
         if (location == ViewLocationResult::Error)
         {
-            frameSucceeded = false;
+            frameSucceeded_ = false;
         }
         else if (location == ViewLocationResult::TrackingUnavailable)
         {
             if (!trackingUnavailable_)
-            {
                 std::cerr << "[XRRuntime] Tracking unavailable; projection skipped"
                           << std::endl;
-            }
             trackingUnavailable_ = true;
         }
         else
         {
             trackingUnavailable_ = false;
-            // AKM END
-            // AKM ADD
-            // Update Gazebo's eye cameras from the same valid head pose before
-            // copying this frame into the OpenXR swapchains.
-            if (trackedPoseObserver_)
+            frameHasViews_ = true;
+            if (trackedViewsObserver_)
             {
-                XrPosef head = views[0].pose;
-                head.position.x = 0.5f *
-                    (views[0].pose.position.x + views[1].pose.position.x);
-                head.position.y = 0.5f *
-                    (views[0].pose.position.y + views[1].pose.position.y);
-                head.position.z = 0.5f *
-                    (views[0].pose.position.z + views[1].pose.position.z);
-                if (!trackedPoseObserver_(head))
+                const auto cameraStarted = std::chrono::steady_clock::now();
+                const bool cameraUpdated = trackedViewsObserver_(
+                    activeViews_[0], activeViews_[1]);
+                lastCameraRenderCpuMs_ = std::chrono::duration<double,
+                    std::milli>(std::chrono::steady_clock::now() -
+                                cameraStarted).count();
+                if (!cameraUpdated)
                 {
                     status_ = "Gazebo tracked camera update failed";
-                    frameSucceeded = false;
+                    frameSucceeded_ = false;
                 }
-            }
-            if (frameSucceeded)
-                frameSucceeded = CopyStereoFrame(leftTexture, rightTexture);
-            if (frameSucceeded)
-            {
-                if (!stereoFrameCopied_)
-                {
-                    stereoFrameCopied_ = true;
-                    std::cout << "[XRRuntime] Stereo swapchain copy SUCCESS"
-                              << std::endl;
-                }
-                for (std::size_t eye = 0; eye < 2; ++eye)
-                {
-                    projectionViews[eye].pose = views[eye].pose;
-                    projectionViews[eye].fov = views[eye].fov;
-                    projectionViews[eye].subImage.swapchain = eyeSwapchains_[eye].handle;
-                    projectionViews[eye].subImage.imageRect.offset = {0, 0};
-                    projectionViews[eye].subImage.imageRect.extent = {
-                        static_cast<int32_t>(eyeSwapchains_[eye].width),
-                        static_cast<int32_t>(eyeSwapchains_[eye].height)};
-                    projectionViews[eye].subImage.imageArrayIndex = 0;
-                }
-                projection.space = localSpace_;
-                projection.viewCount = 2;
-                projection.views = projectionViews;
-                layers[0] = reinterpret_cast<const XrCompositionLayerBaseHeader *>(
-                    &projection);
-                layerCount = 1;
             }
         }
-        if (!frameSucceeded)
+        if (!frameSucceeded_)
         {
             framePreparationFailed_ = true;
             std::cerr << "[XRRuntime] Frame preparation failed: "
                       << status_ << std::endl;
         }
     }
-    else if (frameState.shouldRender && swapchainsReady_ &&
+    lastBeginCpuMs_ = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - beginStarted).count();
+    return true;
+}
+
+bool XRRuntime::EndXRFrame(uint32_t leftTexture, uint32_t rightTexture)
+{
+    if (!frameBegun_ || session_ == XR_NULL_HANDLE)
+    {
+        status_ = "EndXRFrame called without a begun frame";
+        return false;
+    }
+    XrCompositionLayerProjectionView projectionViews[2]{
+        {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW},
+        {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
+    XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
+    const XrCompositionLayerBaseHeader *layers[1]{};
+    uint32_t layerCount = 0;
+    if (frameShouldRender_ && frameHasViews_ && !framePreparationFailed_ &&
+        leftTexture && rightTexture)
+    {
+        frameSucceeded_ = CopyStereoFrame(leftTexture, rightTexture);
+        if (frameSucceeded_)
+        {
+            if (!stereoFrameCopied_)
+            {
+                stereoFrameCopied_ = true;
+                std::cout << "[XRRuntime] Stereo swapchain copy SUCCESS"
+                          << std::endl;
+            }
+            for (std::size_t eye = 0; eye < 2; ++eye)
+            {
+                projectionViews[eye].pose = activeViews_[eye].pose;
+                projectionViews[eye].fov = activeViews_[eye].fov;
+                projectionViews[eye].subImage.swapchain = eyeSwapchains_[eye].handle;
+                projectionViews[eye].subImage.imageRect.offset = {0, 0};
+                projectionViews[eye].subImage.imageRect.extent = {
+                    static_cast<int32_t>(eyeSwapchains_[eye].width),
+                    static_cast<int32_t>(eyeSwapchains_[eye].height)};
+                projectionViews[eye].subImage.imageArrayIndex = 0;
+            }
+            projection.space = localSpace_;
+            projection.viewCount = 2;
+            projection.views = projectionViews;
+            layers[0] = reinterpret_cast<const XrCompositionLayerBaseHeader *>(
+                &projection);
+            layerCount = 1;
+        }
+        if (!frameSucceeded_)
+        {
+            framePreparationFailed_ = true;
+            std::cerr << "[XRRuntime] Frame preparation failed: "
+                      << status_ << std::endl;
+        }
+    }
+    else if (frameShouldRender_ && swapchainsReady_ &&
              !framePreparationFailed_ && !waitingForCameraReported_)
     {
         std::cerr << "[XRRuntime] Waiting for validated stereo camera textures"
@@ -578,21 +650,17 @@ bool XRRuntime::RenderFrame(uint32_t leftTexture, uint32_t rightTexture)
         waitingForCameraReported_ = true;
     }
 
-    // AKM END
-
-    // AKM ADD
-    // STEP 32C / PHASE D: Frame submission remains after the camera render
-    // and swapchain copy. Ensure exactly one xrEndFrame per begun frame.
     XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
-    endInfo.displayTime = frameState.predictedDisplayTime;
+    endInfo.displayTime = activeFrameState_.predictedDisplayTime;
     endInfo.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
     endInfo.layerCount = layerCount;
     endInfo.layers = layerCount ? layers : nullptr;
 
-    result = xrEndFrame(session_, &endInfo);
+    XrResult result = xrEndFrame(session_, &endInfo);
+    frameBegun_ = false;
     if (XR_FAILED(result))
     {
-        if (!frameSucceeded)
+        if (!frameSucceeded_)
         {
             status_ += "\n";
         }
@@ -605,8 +673,6 @@ bool XRRuntime::RenderFrame(uint32_t leftTexture, uint32_t rightTexture)
         return false;
     }
 
-    // AKM END
-
     if (layerCount && !projectionLayerSubmitted_)
     {
         projectionLayerSubmitted_ = true;
@@ -615,15 +681,33 @@ bool XRRuntime::RenderFrame(uint32_t leftTexture, uint32_t rightTexture)
     ++frameCount_;
     if (frameCount_ % 120 == 0)
     {
+        const auto now = std::chrono::steady_clock::now();
+        const double seconds = frameWindowStart_.time_since_epoch().count() == 0
+            ? 0.0
+            : std::chrono::duration<double>(now - frameWindowStart_).count();
+        const double appHz = seconds > 0.0 ? 120.0 / seconds : 0.0;
+        frameWindowStart_ = now;
+        const double targetHz = activeFrameState_.predictedDisplayPeriod > 0
+            ? 1e9 / static_cast<double>(activeFrameState_.predictedDisplayPeriod)
+            : 0.0;
         std::cout << "[XRRuntime] Frame: " << frameCount_
-                  << " | shouldRender: " << frameState.shouldRender
+                  << " | shouldRender: " << activeFrameState_.shouldRender
+                  << " | appHz: " << appHz
+                  << " | predictedHz: " << targetHz
+                  << " | Begin total ms: " << lastBeginCpuMs_
+                  << " | Camera CPU ms: " << lastCameraRenderCpuMs_
                   << " | predictedDisplayTime: "
-                  << frameState.predictedDisplayTime
+                  << activeFrameState_.predictedDisplayTime
                   << " | Submitted layers: " << layerCount
                   << std::endl;
     }
 
-    return frameSucceeded;
+    return frameSucceeded_;
+}
+
+bool XRRuntime::RenderFrame(uint32_t leftTexture, uint32_t rightTexture)
+{
+    return BeginXRFrame() && EndXRFrame(leftTexture, rightTexture);
 }
 
 XRRuntime::ViewLocationResult XRRuntime::LocateStereoViews(
@@ -1131,6 +1215,17 @@ bool XRRuntime::IsTrackingUnavailable() const
     return trackingUnavailable_;
 }
 
+bool XRRuntime::GetEyeResolution(uint32_t eye, uint32_t &width,
+                                 uint32_t &height) const
+{
+    if (eye >= eyeSwapchains_.size() || !eyeSwapchains_[eye].width ||
+        !eyeSwapchains_[eye].height)
+        return false;
+    width = eyeSwapchains_[eye].width;
+    height = eyeSwapchains_[eye].height;
+    return true;
+}
+
 void XRRuntime::DestroyColorSwapchains()
 {
     for (auto &eye : eyeSwapchains_)
@@ -1174,7 +1269,14 @@ void XRRuntime::DestroySession()
     projectionLayerSubmitted_ = false;
     trackingUnavailable_ = false;
     waitingForCameraReported_ = false;
+    frameBegun_ = false;
+    frameShouldRender_ = false;
+    frameHasViews_ = false;
+    frameSucceeded_ = true;
     frameCount_ = 0;
+    frameWindowStart_ = {};
+    lastBeginCpuMs_ = 0.0;
+    lastCameraRenderCpuMs_ = 0.0;
     viewConfigurationInspected_ = false;
 }
 

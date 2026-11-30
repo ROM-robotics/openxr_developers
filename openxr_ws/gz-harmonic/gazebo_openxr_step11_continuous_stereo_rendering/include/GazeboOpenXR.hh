@@ -33,6 +33,7 @@ public:
     Q_INVOKABLE void CheckRuntime();
     Q_INVOKABLE void StartVR();
     Q_INVOKABLE void StopVR();
+    Q_INVOKABLE void RecenterVR();
     Q_INVOKABLE void TestStereoRendering();
     Q_INVOKABLE void StartContinuousTest();
     Q_INVOKABLE void StopContinuousTest();

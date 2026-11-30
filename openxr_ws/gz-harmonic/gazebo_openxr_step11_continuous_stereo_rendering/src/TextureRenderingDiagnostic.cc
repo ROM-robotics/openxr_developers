@@ -93,6 +93,7 @@ bool RenderDiagnostic(const gz::rendering::ScenePtr &scene)
 
     scene->SetBackgroundColor(0.0, 1.0, 0.0);
     const auto start = std::chrono::steady_clock::now();
+    const auto startingFrameCount = cameras.StereoFrameCount();
     while (success && cameras.StereoFrameCount() < 15 &&
            std::chrono::steady_clock::now() - start < std::chrono::seconds(10))
     {
@@ -100,14 +101,20 @@ bool RenderDiagnostic(const gz::rendering::ScenePtr &scene)
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     const auto elapsed = std::chrono::steady_clock::now() - start;
-    const auto maxUpdates = 1 + std::chrono::duration_cast<std::chrono::milliseconds>(
-        elapsed).count() / 100;
-    if (cameras.StereoFrameCount() < 15 ||
-        cameras.StereoFrameCount() > static_cast<std::uint64_t>(maxUpdates))
+    const auto renderedFrames = cameras.StereoFrameCount() - startingFrameCount;
+    if (renderedFrames < 15)
     {
-        std::cerr << "[TextureDiagnostic] Continuous update count outside 10 FPS limit"
+        std::cerr << "[TextureDiagnostic] Continuous rendering did not reach 15 frames"
                   << std::endl;
         success = false;
+    }
+    else
+    {
+        const double seconds = std::chrono::duration<double>(elapsed).count();
+        std::cout << "[TextureDiagnostic] Continuous update: " << renderedFrames
+                  << " frames in " << seconds << " s ("
+                  << (seconds > 0 ? renderedFrames / seconds : 0)
+                  << " FPS)" << std::endl;
     }
     success = success && CheckImage(left, 1) && CheckImage(right, 1);
 

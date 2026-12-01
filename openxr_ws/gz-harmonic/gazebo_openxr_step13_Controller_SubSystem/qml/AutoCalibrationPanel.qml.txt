@@ -1,0 +1,107 @@
+// AKM ADD
+// INSERT this block directly BELOW your existing "STOP CONTINUOUS TEST" button.
+// These controls assume the same QML-exposed plugin object used by your
+// existing START VR SESSION button is called GazeboOpenXR.
+// Rename GazeboOpenXR below to match your actual QML plugin object if needed.
+// Imports needed in the containing QML: QtQuick 2.15, QtQuick.Controls 2.15,
+// QtQuick.Layouts 1.15.
+
+ColumnLayout {
+    id: calibrationPanel
+    Layout.fillWidth: true
+    spacing: 8
+
+    property string state: "idle"
+    property string instruction: "Press AutoCalibration to begin"
+    property string phase: ""
+    property int stepNumber: 0
+    property int seconds: 0
+    property int duration: 10
+    property string reportPath: ""
+
+    Button {
+        id: autoCalibrationButton
+        text: "AutoCalibration"
+        Layout.fillWidth: true
+        enabled: calibrationPanel.state !== "recording" &&
+                 calibrationPanel.state !== "instruction"
+        onClicked: GazeboOpenXR.calibirateQuest()
+    }
+
+    Label {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: calibrationPanel.instruction
+    }
+
+    Label {
+        Layout.fillWidth: true
+        font.bold: true
+        text: "Phase: " + calibrationPanel.phase +
+              " | State: " + calibrationPanel.stepNumber + "/24"
+    }
+
+    Label {
+        Layout.fillWidth: true
+        font.pixelSize: 20
+        font.bold: true
+        text: "Count UP: " + calibrationPanel.seconds +
+              " / " + calibrationPanel.duration + " sec"
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Button {
+            text: "READY - Start hold"
+            enabled: calibrationPanel.state === "instruction"
+            onClicked: GazeboOpenXR.calibrationReady()
+        }
+        Button {
+            text: "CANCEL"
+            enabled: calibrationPanel.state === "instruction" ||
+                     calibrationPanel.state === "recording"
+            onClicked: GazeboOpenXR.calibrationCancel()
+        }
+    }
+
+    Rectangle {
+        Layout.fillWidth: true
+        height: 34
+        radius: 5
+        color: calibrationPanel.state === "success" ? "#16803c" :
+               calibrationPanel.state === "failed" ? "#b91c1c" :
+               calibrationPanel.state === "cancelled" ? "#666666" : "#4b5563"
+        Label {
+            anchors.centerIn: parent
+            color: "white"
+            font.bold: true
+            text: calibrationPanel.state === "success" ? "CALIBRATION SUCCESS" :
+                  calibrationPanel.state === "failed" ? "CALIBRATION FAILED" :
+                  calibrationPanel.state === "recording" ? "RECORDING" :
+                  calibrationPanel.state === "instruction" ? "WAITING FOR READY" :
+                  calibrationPanel.state.toUpperCase()
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        wrapMode: Text.WrapAnywhere
+        visible: calibrationPanel.reportPath.length > 0
+        text: "Calibration data: " + calibrationPanel.reportPath
+    }
+    Timer {
+        interval: 250
+        repeat: true
+        running: true
+        onTriggered: {
+            GazeboOpenXR.calibrationUiTick()
+            calibrationPanel.state = GazeboOpenXR.calibrationStatus()
+            calibrationPanel.instruction = GazeboOpenXR.calibrationInstruction()
+            calibrationPanel.phase = GazeboOpenXR.calibrationPhase()
+            calibrationPanel.stepNumber = GazeboOpenXR.calibrationStateNumber()
+            calibrationPanel.seconds = GazeboOpenXR.calibrationSeconds()
+            calibrationPanel.duration = GazeboOpenXR.calibrationDuration()
+            calibrationPanel.reportPath = GazeboOpenXR.calibrationReportPath()
+        }
+    }
+}
+// AKM END

@@ -16,3 +16,6 @@
 - [./readme/gz-harmonic/09_OGRE2_RenderCopytoOpenXR.md](./readme/gz-harmonic/09_OGRE2_RenderCopytoOpenXR.md) — Step 9 stereo swapchain copy နှင့် အသုံးပြုပုံ။
 - [./readme/gz-harmonic/10_OpenXR_Stereo_Projection_Layer_Submission.md](./readme/gz-harmonic/10_OpenXR_Stereo_Projection_Layer_Submission.md) — Step 10 stereo projection submission နှင့် အသုံးပြုပုံ။
 - [./readme/gz-harmonic/11_ContinuousStereoRendering.md](./readme/gz-harmonic/11_ContinuousStereoRendering.md) — Step 11 stereo frame update နှင့် အသုံးပြုပုံ။
+- [./readme/gz-harmonic/13_ControllerDetection&Action.md](./readme/gz-harmonic/13_ControllerDetection&Action.md) — Step 13 OpenXR controller pose နှင့် trigger input လိုအပ်ချက်များ။
+- [./openxr_ws/gz-harmonic/gazebo_openxr_step13_Controller_SubSystem/Step13_history.md](./openxr_ws/gz-harmonic/gazebo_openxr_step13_Controller_SubSystem/Step13_history.md) — Controller subsystem အကောင်အထည်ဖော်မှုနှင့် စမ်းသပ်ရလဒ်မှတ်တမ်း။
+- [./openxr_ws/gz-harmonic/gazebo_openxr_step13_Controller_SubSystem/Step39_XRInput_AKM/step39_controller/INTEGRATION.md](./openxr_ws/gz-harmonic/gazebo_openxr_step13_Controller_SubSystem/Step39_XRInput_AKM/step39_controller/INTEGRATION.md) — XRInput ကို runtime lifecycle ထဲ ချိတ်ဆက်ရန် မူလ integration လမ်းညွှန်။

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -132,6 +133,8 @@ GLXContext glXGetCurrentContext()
     return reinterpret_cast<GLXContext>(fake.wrongContext ? 2 : 1);
 }
 GLXDrawable glXGetCurrentDrawable() { return 1; }
+// The fake display must never reach the real GLX extension entry points.
+__GLXextFuncPtr glXGetProcAddressARB(const GLubyte *) { return nullptr; }
 const GLubyte *glGetString(GLenum)
 {
     return reinterpret_cast<const GLubyte *>("mock");
@@ -513,8 +516,8 @@ XrResult xrEndFrame(XrSession, const XrFrameEndInfo *info)
                         static_cast<uintptr_t>(eye + 1)) ||
                     view.subImage.imageRect.offset.x != 0 ||
                     view.subImage.imageRect.offset.y != 0 ||
-                    view.subImage.imageRect.extent.width != static_cast<int32_t>(1000 + eye) ||
-                    view.subImage.imageRect.extent.height != static_cast<int32_t>(1200 + eye) ||
+                    view.subImage.imageRect.extent.width != static_cast<int32_t>(2 * (1000 + eye)) ||
+                    view.subImage.imageRect.extent.height != static_cast<int32_t>(2 * (1200 + eye)) ||
                     view.subImage.imageArrayIndex != 0;
             }
         }
@@ -569,6 +572,8 @@ XrResult xrReleaseSwapchainImage(
 
 int main()
 {
+    // Doubling keeps the expected sizes exact: 2 x (1000 + eye) by 2 x (1200 + eye).
+    setenv("GZ_OPENXR_RENDER_SCALE", "2", 1);
     XRRuntime runtime;
     REQUIRE(!runtime.CreateColorSwapchains());
     REQUIRE(!runtime.AreColorSwapchainsReady());
@@ -633,8 +638,8 @@ int main()
     REQUIRE(!fake.invalidCreateInfo);
     REQUIRE(fake.creates.size() == 2);
     REQUIRE(fake.creates[0].format == 0x8058 && fake.creates[1].format == 0x8058);
-    REQUIRE(fake.creates[0].width == 1000 && fake.creates[1].width == 1001);
-    REQUIRE(fake.creates[0].height == 1200 && fake.creates[1].height == 1201);
+    REQUIRE(fake.creates[0].width == 2000 && fake.creates[1].width == 2002);
+    REQUIRE(fake.creates[0].height == 2400 && fake.creates[1].height == 2402);
     REQUIRE(fake.creates[0].sampleCount == 1 && fake.creates[1].sampleCount == 1);
     REQUIRE(runtime.CreateColorSwapchains());
     REQUIRE(fake.createCalls == 2);

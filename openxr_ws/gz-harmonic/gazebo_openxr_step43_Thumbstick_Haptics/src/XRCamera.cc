@@ -22,6 +22,17 @@
 
 namespace
 {
+unsigned int EyeAntiAliasing()
+{
+    static const unsigned int samples = []
+    {
+        const char *env = std::getenv("GZ_OPENXR_MSAA");
+        const long value = env ? std::atol(env) : 4;
+        return value >= 0 && value <= 16 ? static_cast<unsigned int>(value) : 4u;
+    }();
+    return samples;
+}
+
 // Debug aid: GZ_OPENXR_DUMP_DIR saves one frame of each eye as a PPM.
 void DumpEyeImage(const gz::rendering::CameraPtr &eye, const std::string &path)
 {
@@ -101,6 +112,9 @@ bool XRCamera::CreateStereoCameras()
             camera->SetAspectRatio(static_cast<double>(width) / height);
             camera->SetNearClipPlane(0.05);
             camera->SetFarClipPlane(1000.0);
+            // Far geometry shimmers without MSAA at VR pixel densities.
+            // GZ_OPENXR_MSAA=0 disables it.
+            camera->SetAntiAliasing(EyeAntiAliasing());
             scene_->RootVisual()->AddChild(camera);
             camera->SetWorldPose(worldAnchor_);
         }

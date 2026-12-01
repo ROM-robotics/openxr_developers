@@ -45,6 +45,8 @@ public:
     XrSystemId GetSystemId() const;
     XrSession GetSession() const;
     XrSpace GetLocalSpace() const;
+    // X window of the GUI whose vsync would otherwise pace the VR loop.
+    void SetWindowDrawable(unsigned long window) { windowDrawable_ = window; }
     const XRInput &Input() const { return input_; }
     XRInput &Input() { return input_; }
 
@@ -117,6 +119,9 @@ private:
     ViewLocationResult LocateStereoViews(XrTime displayTime, XrView (&views)[2]);
     bool ProcessSwapchainImages(const uint32_t *sourceTextures);
     void RequestPreferredRefreshRate();
+    void DisableVsync();
+    bool vsyncDisabledReported_ = false;
+    unsigned long windowDrawable_ = 0;
     void DestroyColorSwapchains();
     void DestroySession();
 

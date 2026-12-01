@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include <QMetaObject>
+#include <QQuickWindow>
 
 #include <gz/gui/Application.hh>
 #include <gz/gui/GuiEvents.hh>
@@ -56,6 +57,9 @@ void GazeboOpenXR::LoadConfig(
     if (mainWindow)
     {
         mainWindow->installEventFilter(this);
+        if (auto *quickWindow = mainWindow->QuickWindow())
+            runtime_.SetWindowDrawable(
+                static_cast<unsigned long>(quickWindow->winId()));
 
         std::cout
             << "[GazeboOpenXR] Render event filter installed"

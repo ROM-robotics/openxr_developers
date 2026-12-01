@@ -21,6 +21,22 @@
 
 namespace
 {
+float FovOverscan();
+
+float RenderScale()
+{
+    // 1 = the runtime's recommended size. Larger values sharpen the image but
+    // the RTX 3060 then misses the 90 Hz frame budget (measured: 1.15 fell
+    // back to 60 Hz with MSAA 4x).
+    static const float scale = []
+    {
+        const char *env = std::getenv("GZ_OPENXR_RENDER_SCALE");
+        const float value = env ? static_cast<float>(std::atof(env)) : 1.0f;
+        return value >= 1.0f && value <= 2.0f ? value : 1.0f;
+    }();
+    return scale;
+}
+
 float FovOverscan()
 {
     static const float overscan = []
@@ -358,6 +374,39 @@ bool XRRuntime::CreateSessionFromCurrentContext()
     return true;
 }
 
+void XRRuntime::DisableVsync()
+{
+    // The VR loop runs on the Gazebo GUI render event, which is paced by the
+    // GUI window's vsync (60 Hz on this monitor). xrWaitFrame already paces
+    // the loop to the headset, so the window must not hold it back.
+    // Qt sets the interval again on every makeCurrent, so this runs each
+    // frame, after makeCurrent and before the window swap.
+    // GZ_OPENXR_VSYNC=1 keeps the window's own setting.
+    static const bool keep = std::getenv("GZ_OPENXR_VSYNC") != nullptr;
+    if (keep)
+        return;
+    // The render event runs on an offscreen surface; the swap that paces it
+    // belongs to the GUI window, which the plugin reports.
+    Display *display = glXGetCurrentDisplay();
+    const GLXDrawable drawable =
+        windowDrawable_ ? windowDrawable_ : glXGetCurrentDrawable();
+    if (!display || !drawable)
+        return;
+    using SwapIntervalFn = void (*)(Display *, GLXDrawable, int);
+    const auto swapInterval = reinterpret_cast<SwapIntervalFn>(
+        glXGetProcAddressARB(
+            reinterpret_cast<const GLubyte *>("glXSwapIntervalEXT")));
+    if (!swapInterval)
+        return;
+    swapInterval(display, drawable, 0);
+    if (!vsyncDisabledReported_)
+    {
+        vsyncDisabledReported_ = true;
+        std::cout << "[XRRuntime] GUI window vsync disabled so the VR loop "
+                     "can run at the headset refresh rate" << std::endl;
+    }
+}
+
 void XRRuntime::RequestPreferredRefreshRate()
 {
     if (!displayRefreshRateExtension_ || session_ == XR_NULL_HANDLE)
@@ -602,6 +651,7 @@ bool XRRuntime::BeginXRFrame()
         return false;
     }
     frameBegun_ = true;
+    DisableVsync();
     frameShouldRender_ = activeFrameState_.shouldRender;
     frameHasViews_ = false;
     frameSucceeded_ = true;
@@ -1204,8 +1254,20 @@ bool XRRuntime::CreateColorSwapchains()
 
         eyeSwapchains_.emplace_back();
         auto &swapchain = eyeSwapchains_.back();
-        swapchain.width = view.recommendedImageRectWidth;
-        swapchain.height = view.recommendedImageRectHeight;
+        // Optional supersampling: GZ_OPENXR_RENDER_SCALE (default 1 = the
+        // runtime recommendation, capped at the runtime maximum).
+        const float scale = RenderScale();
+        const auto scaled = [scale](uint32_t recommended, uint32_t maximum)
+        {
+            uint32_t value = static_cast<uint32_t>(recommended * scale + 0.5f);
+            if (maximum)
+                value = std::min(value, maximum);
+            return std::max(value, recommended);
+        };
+        swapchain.width = scaled(view.recommendedImageRectWidth,
+                                 view.maxImageRectWidth);
+        swapchain.height = scaled(view.recommendedImageRectHeight,
+                                  view.maxImageRectHeight);
 
         XrSwapchainCreateInfo createInfo{XR_TYPE_SWAPCHAIN_CREATE_INFO};
         createInfo.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;

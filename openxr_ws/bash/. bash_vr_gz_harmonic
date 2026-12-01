@@ -1,0 +1,39 @@
+export GZ_GUI_PLUGIN_PATH="$PWD/build:$GZ_GUI_PLUGIN_PATH"
+
+alias gg='GZ_GUI_PLUGIN_PATH="$PWD/build" gz sim --force-version 8 -v 4 actor.sdf'
+
+alias bbvr='mkdir -p build && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j"$(nproc)"'
+
+alias ddvr='rm -rf ./build'
+
+export XR_LOADER_DEBUG=all
+
+WIVRN_LOCATION="$(flatpak info --show-location io.github.wivrn.wivrn 2>/dev/null)"
+if [ -n "$WIVRN_LOCATION" ]; then
+    WIVRN_MANIFEST="$(dirname "$WIVRN_LOCATION")/active/files/share/openxr/1/openxr_wivrn.json"
+    export XR_RUNTIME_JSON="$(readlink -f "$WIVRN_MANIFEST")"
+else
+    export XR_RUNTIME_JSON="$(readlink -f "$HOME/.config/openxr/1/active_runtime.json")"
+fi
+unset WIVRN_LOCATION WIVRN_MANIFEST
+
+echo "XR_RUNTIME_JSON=$XR_RUNTIME_JSON"
+
+XR_LIB="$(dirname "$XR_RUNTIME_JSON")/../../../lib/wivrn/libopenxr_wivrn.so"
+
+if [ -f "$XR_LIB" ]; then
+    realpath "$XR_LIB"
+    ldd "$XR_LIB"
+else
+    echo "Warning: OpenXR runtime library not found at $XR_LIB" >&2
+fi
+
+flatpak override --user --unset-env=LD_PRELOAD io.github.wivrn.wivrn
+
+alias fp_run='flatpak run --unset-env=LD_PRELOAD io.github.wivrn.wivrn'
+
+alias cd_vr='cd /home/mr_robot/Desktop/Git/openxr_developers/openxr_ws'
+
+export XDG_CONFIG_HOME=~/.config
+
+alias show_vr_param='cat $XDG_CONFIG_HOME/gazebo_openxr/quest_calibration.json'

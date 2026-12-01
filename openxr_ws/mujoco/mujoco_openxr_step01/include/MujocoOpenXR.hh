@@ -1,0 +1,42 @@
+#pragma once
+
+#include <atomic>
+#include <string>
+
+#include "XRRuntime.hh"
+
+// MujocoOpenXR သည် gz-harmonic series ရှိ GazeboOpenXR Qt plugin ကို
+// Qt/QML မလိုအပ်သော MuJoCo viewer loop ပုံစံဖြင့် ပြန်ရေးထားသည်။
+// GLFW key callback က CheckRuntime/StartVR/StopVR ကို request flag အဖြစ်
+// set ပေးပြီး main render loop ၏ OnRender() ကို frame တိုင်း ခေါ်သည်။
+class MujocoOpenXR
+{
+public:
+    MujocoOpenXR() = default;
+    ~MujocoOpenXR() = default;
+
+    MujocoOpenXR(const MujocoOpenXR &) = delete;
+    MujocoOpenXR &operator=(const MujocoOpenXR &) = delete;
+
+    void CheckRuntime();
+    void StartVR();
+    void StopVR();
+
+    // Main loop မှ frame တိုင်း ခေါ်ရမည်။ gz-harmonic ၏
+    // GazeboOpenXR::OnRender() နှင့် တူညီသော request handling order ဖြစ်သည်။
+    void OnRender();
+
+    std::string Status() const;
+
+private:
+    XRRuntime runtime_;
+
+    std::string status_ = "OpenXR not initialized";
+
+    std::atomic<bool> checkRequested_{false};
+    std::atomic<bool> startRequested_{false};
+    std::atomic<bool> stopRequested_{false};
+    std::atomic<bool> sessionCreated_{false};
+
+    void SetStatus(const std::string &status);
+};

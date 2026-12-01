@@ -16,3 +16,15 @@
 - [./readme/gz-harmonic/09_OGRE2_RenderCopytoOpenXR.md](./readme/gz-harmonic/09_OGRE2_RenderCopytoOpenXR.md) — Step 9 stereo swapchain copy နှင့် အသုံးပြုပုံ။
 - [./readme/gz-harmonic/10_OpenXR_Stereo_Projection_Layer_Submission.md](./readme/gz-harmonic/10_OpenXR_Stereo_Projection_Layer_Submission.md) — Step 10 stereo projection submission နှင့် အသုံးပြုပုံ။
 - [./readme/gz-harmonic/11_ContinuousStereoRendering.md](./readme/gz-harmonic/11_ContinuousStereoRendering.md) — Step 11 stereo frame update နှင့် အသုံးပြုပုံ။
+- [./readme/mujoco/00_mujoco_openxr_setup.md](./readme/mujoco/00_mujoco_openxr_setup.md) — MuJoCo/GLFW/OpenXR dependency setup နှင့် project ဖွဲ့စည်းပုံ။
+- [./readme/mujoco/01_start_mujoco_openxr_project.md](./readme/mujoco/01_start_mujoco_openxr_project.md) — MuJoCo step01 OpenXR runtime check + VR session start/stop။
+- [./readme/mujoco/02_rendering.md](./readme/mujoco/02_rendering.md) — MuJoCo step02 scene/camera discovery နှင့် OpenXR view inspection။
+- [./readme/mujoco/03_create_swapchain.md](./readme/mujoco/03_create_swapchain.md) — MuJoCo step03 stereo swapchain ဖန်တီးခြင်း။
+- [./readme/mujoco/04_swapchain_image_acquire.md](./readme/mujoco/04_swapchain_image_acquire.md) — MuJoCo step04 swapchain image acquire/wait/release cycle။
+- [./readme/mujoco/05_texture_rendering.md](./readme/mujoco/05_texture_rendering.md) — MuJoCo step05 mjCAMERA_FIXED offscreen stereo texture rendering diagnostic။
+- [./readme/mujoco/06_coordinated_stereo_rendering.md](./readme/mujoco/06_coordinated_stereo_rendering.md) — MuJoCo step06 GUI app ထဲ coordinated stereo render။
+- [./readme/mujoco/07_openGL_texture_validation.md](./readme/mujoco/07_openGL_texture_validation.md) — MuJoCo step07 OpenGL eye texture validation။
+- [./readme/mujoco/08_texture_transfer.md](./readme/mujoco/08_texture_transfer.md) — MuJoCo step08 temporary framebuffer blit diagnostic။
+- [./readme/mujoco/09_render_copy_to_openxr.md](./readme/mujoco/09_render_copy_to_openxr.md) — MuJoCo step09 eye texture ကို OpenXR swapchain သို့ copy လုပ်ခြင်း။
+- [./readme/mujoco/10_stereo_projection_layer_submission.md](./readme/mujoco/10_stereo_projection_layer_submission.md) — MuJoCo step10 stereo projection layer submission။
+- [./readme/mujoco/11_continuous_stereo_rendering.md](./readme/mujoco/11_continuous_stereo_rendering.md) — MuJoCo step11 rate-limited continuous stereo rendering။

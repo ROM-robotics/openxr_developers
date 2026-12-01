@@ -1,0 +1,64 @@
+<mujoco model="shapes">
+  <!-- Gazebo "shapes.sdf" demo world ကို အတုယူထားသော MuJoCo စမ်းသပ်မှု scene -->
+  <option gravity="0 0 -9.81" />
+
+  <visual>
+    <global offwidth="1024" offheight="1024" />
+    <headlight ambient="0.3 0.3 0.3" diffuse="0.6 0.6 0.6" />
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7"
+      rgb2="0 0 0" width="256" height="256" />
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.1 0.2 0.3"
+      rgb2="0.2 0.3 0.4" width="300" height="300" />
+    <material name="grid" texture="grid" texrepeat="5 5" reflectance="0.2" />
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1" diffuse="1 1 1" />
+    <geom name="ground" type="plane" size="5 5 0.1" material="grid" />
+
+    <body name="box" pos="0 0 0.5">
+      <freejoint />
+      <geom name="box_geom" type="box" size="0.25 0.25 0.25"
+        rgba="0.8 0.1 0.1 1" />
+    </body>
+
+    <body name="sphere" pos="1 0 0.5">
+      <freejoint />
+      <geom name="sphere_geom" type="sphere" size="0.25"
+        rgba="0.1 0.6 0.1 1" />
+    </body>
+
+    <body name="cylinder" pos="-1 0 0.5">
+      <freejoint />
+      <geom name="cylinder_geom" type="cylinder" size="0.2 0.3"
+        rgba="0.1 0.2 0.8 1" />
+    </body>
+
+    <!-- OpenXR diagnostic stereo eyes — shapes အားလုံးကို y=-3 မှ
+         +Y ဖက်သို့ ကြည့်ထားသည်။ IPD 0.064 m (±0.032 m)။ -->
+    <camera name="xr_left_eye" pos="-0.032 -3 1.6" xyaxes="1 0 0 0 0 1"
+      fovy="90" />
+    <camera name="xr_right_eye" pos="0.032 -3 1.6" xyaxes="1 0 0 0 0 1"
+      fovy="90" />
+
+    <!-- [step11 head-tracking ထပ်တိုး] — mocap body နှစ်ခု၊ eye တစ်ခုစီကို
+         XRCamera::UpdateTrackedViews() က xrLocateViews ၏ pose အစစ်ဖြင့်
+         frame တိုင်း drive လုပ်သည်။ Camera xyaxes="0 -1 0 0 0 1" ဆိုတာ
+         body-local frame အတွင်း forward=+X (FLU), up=+Z, right=-Y ဖြစ်စေရန်
+         ဖြစ်သည် — QuestCalibration/XRPoseConverter ၏ FLU convention နှင့်
+         တိုက်ရိုက် ကိုက်ညီသည်။ Neutral pose (mocap_pos/quat မရေးသေးခင်) က
+         xr_left_eye/xr_right_eye ၏ worldAnchor_ နှင့် ထပ်တူကျစေရန်
+         pos="0 -3 1.6" quat (Z axis ပတ် +90°) ဖြင့် သတ်မှတ်ထားသည်။ -->
+    <body name="xr_tracked_left_anchor" mocap="true" pos="0 -3 1.6"
+      quat="0.70710678118654757 0 0 0.70710678118654757">
+      <camera name="xr_tracked_left_eye" xyaxes="0 -1 0 0 0 1" fovy="90" />
+    </body>
+    <body name="xr_tracked_right_anchor" mocap="true" pos="0 -3 1.6"
+      quat="0.70710678118654757 0 0 0.70710678118654757">
+      <camera name="xr_tracked_right_eye" xyaxes="0 -1 0 0 0 1" fovy="90" />
+    </body>
+  </worldbody>
+</mujoco>

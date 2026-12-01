@@ -1,0 +1,56 @@
+// AKM ADD
+#pragma once
+#include <openxr/openxr.h>
+#include <array>
+#include <chrono>
+#include <cstdint>
+
+class XRInput
+{
+public:
+    struct HandState
+    {
+        bool gripValid = false;
+        bool aimValid = false;
+        XrPosef gripPose{};
+        XrPosef aimPose{};
+        bool triggerActive = false;
+        float trigger = 0.0f;
+        bool squeezeActive = false;
+        float squeeze = 0.0f;
+    };
+
+    bool Initialize(XrInstance instance, bool metaTouchPlusProfileAvailable = false);
+    bool AttachSession(XrSession session);
+    bool Update(XrSpace baseSpace, XrTime predictedDisplayTime);
+    void LogCurrentInteractionProfiles();
+    void ResetSession();
+    void Destroy();
+
+    const HandState &Hand(unsigned int index) const { return handStates_.at(index); }
+    const char *LastError() const { return lastError_.data(); }
+
+private:
+    bool Check(XrResult result, const char *where);
+    bool CreatePoseAction(const char *name, const char *localized,
+                          XrAction *action);
+    XrPath Path(const char *path);
+    void LogOncePerSecond();
+
+    XrInstance instance_ = XR_NULL_HANDLE;
+    XrSession session_ = XR_NULL_HANDLE;
+    XrActionSet actionSet_ = XR_NULL_HANDLE;
+    XrAction gripAction_ = XR_NULL_HANDLE;
+    XrAction aimAction_ = XR_NULL_HANDLE;
+    XrAction triggerAction_ = XR_NULL_HANDLE;
+    XrAction squeezeAction_ = XR_NULL_HANDLE;
+    std::array<XrPath, 2> handPaths_{};
+    std::array<XrSpace, 2> gripSpaces_{};
+    std::array<XrSpace, 2> aimSpaces_{};
+    std::array<HandState, 2> handStates_{};
+    std::array<char, 256> lastError_{};
+    bool attached_ = false;
+    bool initialProfilesLogged_ = false;
+    std::chrono::steady_clock::time_point lastLogTime_{};
+};
+// AKM END

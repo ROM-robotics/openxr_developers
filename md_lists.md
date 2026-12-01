@@ -16,6 +16,12 @@
 - [./readme/gz-harmonic/09_OGRE2_RenderCopytoOpenXR.md](./readme/gz-harmonic/09_OGRE2_RenderCopytoOpenXR.md) — Step 9 stereo swapchain copy နှင့် အသုံးပြုပုံ။
 - [./readme/gz-harmonic/10_OpenXR_Stereo_Projection_Layer_Submission.md](./readme/gz-harmonic/10_OpenXR_Stereo_Projection_Layer_Submission.md) — Step 10 stereo projection submission နှင့် အသုံးပြုပုံ။
 - [./readme/gz-harmonic/11_ContinuousStereoRendering.md](./readme/gz-harmonic/11_ContinuousStereoRendering.md) — Step 11 stereo frame update နှင့် အသုံးပြုပုံ။
+- [./readme/gz-harmonic/12_XRPoseConverter.md](./readme/gz-harmonic/12_XRPoseConverter.md) — Quest pose ကို Gazebo actor နှင့် stereo camera pose သို့ ပြောင်းခြင်း။
+- [./readme/gz-harmonic/13_ControllerDetection&Action.md](./readme/gz-harmonic/13_ControllerDetection&Action.md) — Step 13 Quest controller grip/aim pose နှင့် trigger input။
+- [./readme/gz-harmonic/40_ControllerVisualization.md](./readme/gz-harmonic/40_ControllerVisualization.md) — Step 40 Gazebo world ထဲတွင် virtual controller နှင့် aim ray ပြသခြင်း၊ `gg` ဖြင့် plugin auto load၊ live စမ်းသပ်ရလဒ်။
+- [./readme/gz-harmonic/41_ObjectSelection.md](./readme/gz-harmonic/41_ObjectSelection.md) — Step 41 aim ray ဖြင့် object hover/select၊ wireframe highlight၊ စမ်းသပ်ရလဒ်။
+- [./readme/gz-harmonic/42_GrabMoveRelease.md](./readme/gz-harmonic/42_GrabMoveRelease.md) — Step 42 grip ဖြင့် object grab/move/release၊ `set_pose` bridge၊ hover ပြတ်ပေါ်ပြင်ဆင်ချက်။
+- [./readme/gz-harmonic/43_ThumbstickHaptics.md](./readme/gz-harmonic/43_ThumbstickHaptics.md) — Step 43 thumbstick locomotion၊ haptics၊ simulation pause/play။
 - [./readme/mujoco/00_mujoco_openxr_setup.md](./readme/mujoco/00_mujoco_openxr_setup.md) — MuJoCo/GLFW/OpenXR dependency setup နှင့် project ဖွဲ့စည်းပုံ။
 - [./readme/mujoco/01_start_mujoco_openxr_project.md](./readme/mujoco/01_start_mujoco_openxr_project.md) — MuJoCo step01 OpenXR runtime check + VR session start/stop။
 - [./readme/mujoco/02_rendering.md](./readme/mujoco/02_rendering.md) — MuJoCo step02 scene/camera discovery နှင့် OpenXR view inspection။

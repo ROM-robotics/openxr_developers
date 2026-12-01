@@ -1,6 +1,17 @@
 export GZ_GUI_PLUGIN_PATH="$PWD/build:$GZ_GUI_PLUGIN_PATH"
 
-alias gg='GZ_GUI_PLUGIN_PATH="$PWD/build" gz sim --force-version 8 -v 4 actor.sdf'
+export GZ_VR_PROJECT_DIR="$PWD"
+
+# Starts Gazebo with config/gui.config so the Gazebo OpenXR plugin loads automatically.
+unalias gg 2>/dev/null
+gg() {
+    local project="$PWD"
+    [ -f "$project/config/gui.config" ] || project="$GZ_VR_PROJECT_DIR"
+    local world="${GZ_VR_WORLD:-actor.sdf}"
+    [ -f "$world" ] || world="/home/mr_robot/we_work_with_models/actor.sdf"
+    GZ_GUI_PLUGIN_PATH="$project/build" gz sim --force-version 8 -v 4 \
+        --gui-config "$project/config/gui.config" "$world" "$@"
+}
 
 alias bbvr='mkdir -p build && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j"$(nproc)"'
 

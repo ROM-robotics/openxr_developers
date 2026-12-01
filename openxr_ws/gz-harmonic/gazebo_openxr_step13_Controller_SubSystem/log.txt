@@ -1,0 +1,71 @@
+[XRInput] Meta Touch Plus bindings ready
+[XRInput] Action set and Oculus Touch bindings ready
+[XRInput] Action set attached, controller spaces ready
+[XRInput] Left interaction profile: <none>
+[XRInput] Right interaction profile: <none>
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left interaction profile: /interaction_profiles/meta/touch_controller_plus
+[XRInput] Right interaction profile: /interaction_profiles/meta/touch_controller_plus
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.181053,-0.814335,-0.0378607) gripQuatXYZW=(0.612945,-0.0788133,-0.0561874,0.784175) aimValid=1 aimXYZ=(0.181257,-0.773506,-0.0682334) aimQuatXYZW=(0.142453,0.0028932,-0.0819359,0.9864) triggerActive=1 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.199151,-0.842347,-0.0533529) gripQuatXYZW=(0.598076,-0.0485835,-0.0687843,0.797002) aimValid=1 aimXYZ=(0.196633,-0.80258,-0.0850014) aimQuatXYZW=(0.122992,0.0354759,-0.0785706,0.988656) triggerActive=1 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.220037,-0.804939,-0.0314896) gripQuatXYZW=(0.667846,-0.106176,-0.00252612,0.736683) aimValid=1 aimXYZ=(0.22131,-0.760403,-0.056073) aimQuatXYZW=(0.212242,-0.0482074,-0.0460615,0.97494) triggerActive=1 trigger=0
+[XRInput] Left interaction profile: <none>
+[XRInput] Right interaction profile: <none>
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Right gripValid=0 aimValid=0 triggerActive=0 trigger=0
+[XRInput] Left interaction profile: /interaction_profiles/meta/touch_controller_plus
+[XRInput] Right interaction profile: /interaction_profiles/meta/touch_controller_plus
+[XRInput] Left gripValid=1 gripXYZ=(-0.109651,-0.815983,-0.138508) gripQuatXYZW=(0.702853,-0.0115009,0.16223,0.692493) aimValid=1 aimXYZ=(-0.106192,-0.768261,-0.155831) aimQuatXYZW=(0.26807,-0.132477,0.123169,0.946265) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.201284,-0.8176,-0.0285514) gripQuatXYZW=(0.697907,-0.111409,0.0832224,0.702559) aimValid=1 aimXYZ=(0.199826,-0.771424,-0.0498824) aimQuatXYZW=(0.252171,-0.0962018,0.0273941,0.962499) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.110725,-0.817147,-0.137953) gripQuatXYZW=(0.701597,-0.0107673,0.157101,0.694957) aimValid=1 aimXYZ=(-0.107075,-0.769543,-0.155558) aimQuatXYZW=(0.265575,-0.129345,0.119199,0.947909) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.20629,-0.830863,-0.0343933) gripQuatXYZW=(0.665249,-0.133709,0.091056,0.728886) aimValid=1 aimXYZ=(0.207242,-0.786549,-0.059389) aimQuatXYZW=(0.210955,-0.119127,0.0212243,0.969978) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.112282,-0.819106,-0.13847) gripQuatXYZW=(0.702228,-0.00805242,0.154691,0.694897) aimValid=1 aimXYZ=(-0.108785,-0.771497,-0.156093) aimQuatXYZW=(0.266119,-0.125805,0.118445,0.948327) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.202641,-0.822665,-0.030688) gripQuatXYZW=(0.686497,-0.123723,0.0994304,0.709597) aimValid=1 aimXYZ=(0.201982,-0.777093,-0.0533198) aimQuatXYZW=(0.238439,-0.114935,0.0346813,0.963708) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.111871,-0.81521,-0.136172) gripQuatXYZW=(0.700557,-0.00701283,0.156401,0.696211) aimValid=1 aimXYZ=(-0.10851,-0.767669,-0.154005) aimQuatXYZW=(0.264104,-0.125772,0.120535,0.948631) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.202436,-0.814355,-0.0282236) gripQuatXYZW=(0.677301,-0.139773,0.0559203,0.720139) aimValid=1 aimXYZ=(0.204914,-0.769175,-0.0515061) aimQuatXYZW=(0.22721,-0.10689,-0.0115582,0.967893) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.100425,-0.823551,-0.146573) gripQuatXYZW=(0.667226,-0.09116,0.123035,0.728946) aimValid=1 aimXYZ=(-0.0873983,-0.778704,-0.166785) aimQuatXYZW=(0.215818,-0.182419,0.0516063,0.957853) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.196093,-0.823745,-0.0321458) gripQuatXYZW=(0.637869,-0.117809,0.147838,0.746584) aimValid=1 aimXYZ=(0.194413,-0.781653,-0.0606917) aimQuatXYZW=(0.175933,-0.133663,0.0768737,0.972251) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.1105,-0.825513,-0.139702) gripQuatXYZW=(0.659923,-0.0567014,0.127033,0.738342) aimValid=1 aimXYZ=(-0.100582,-0.780801,-0.16188) aimQuatXYZW=(0.205708,-0.154798,0.0727592,0.96355) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.199969,-0.827724,-0.0293109) gripQuatXYZW=(0.656208,-0.137555,0.114352,0.733071) aimValid=1 aimXYZ=(0.200738,-0.784008,-0.0553436) aimQuatXYZW=(0.200246,-0.134131,0.0390263,0.969736) triggerActive=1 trigger=1
+[XRInput] Left gripValid=1 gripXYZ=(-0.117963,-0.820996,-0.134972) gripQuatXYZW=(0.654768,-0.0397379,0.147747,0.740183) aimValid=1 aimXYZ=(-0.110293,-0.776203,-0.157868) aimQuatXYZW=(0.201482,-0.150425,0.0993895,0.962756) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.211585,-0.815465,-0.0400063) gripQuatXYZW=(0.630574,-0.224894,0.155172,0.726444) aimValid=1 aimXYZ=(0.219934,-0.772552,-0.0660485) aimQuatXYZW=(0.18174,-0.230897,0.0298918,0.955387) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.109925,-0.811004,-0.153482) gripQuatXYZW=(0.663077,-0.0370475,0.118403,0.738199) aimValid=1 aimXYZ=(-0.101537,-0.766149,-0.176) aimQuatXYZW=(0.208611,-0.133546,0.0749883,0.965931) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.216164,-0.819088,-0.0348008) gripQuatXYZW=(0.635309,-0.226566,0.123133,0.727935) aimValid=1 aimXYZ=(0.225497,-0.776076,-0.0603412) aimQuatXYZW=(0.186339,-0.216178,0.00148252,0.958406) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.113029,-0.825955,-0.152124) gripQuatXYZW=(0.666775,-0.022405,0.0895766,0.739517) aimValid=1 aimXYZ=(-0.104984,-0.781236,-0.175035) aimQuatXYZW=(0.210383,-0.106608,0.0572508,0.970101) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.219786,-0.822688,-0.0324769) gripQuatXYZW=(0.64011,-0.210311,0.0852263,0.734006) aimValid=1 aimXYZ=(0.228635,-0.779665,-0.0581706) aimQuatXYZW=(0.188538,-0.182846,-0.0231453,0.964617) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.117898,-0.825627,-0.164864) gripQuatXYZW=(0.590519,0.110544,0.0871825,0.794649) aimValid=1 aimXYZ=(-0.121945,-0.786451,-0.197086) aimQuatXYZW=(0.119676,0.00919594,0.125674,0.984784) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.218019,-0.818662,-0.0306504) gripQuatXYZW=(0.637499,-0.228419,0.0942743,0.729748) aimValid=1 aimXYZ=(0.228339,-0.775714,-0.0559182) aimQuatXYZW=(0.188459,-0.203251,-0.0243685,0.96051) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.119797,-0.813608,-0.155171) gripQuatXYZW=(0.613862,0.0742394,0.176417,0.765858) aimValid=1 aimXYZ=(-0.123179,-0.771818,-0.184008) aimQuatXYZW=(0.156833,-0.0662111,0.183234,0.968217) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.219369,-0.812896,-0.0271197) gripQuatXYZW=(0.647525,-0.219847,0.0871093,0.724425) aimValid=1 aimXYZ=(0.228902,-0.769315,-0.0515985) aimQuatXYZW=(0.199875,-0.192237,-0.0257907,0.960432) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.116999,-0.819838,-0.152395) gripQuatXYZW=(0.63589,0.078918,0.114276,0.759182) aimValid=1 aimXYZ=(-0.119139,-0.776925,-0.179659) aimQuatXYZW=(0.176981,-0.0313507,0.13083,0.974976) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.217565,-0.81165,-0.0265211) gripQuatXYZW=(0.648462,-0.219439,0.087687,0.72364) aimValid=1 aimXYZ=(0.227023,-0.768001,-0.0509073) aimQuatXYZW=(0.201047,-0.192182,-0.0250344,0.960218) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.157918,-0.831686,-0.169747) gripQuatXYZW=(0.605699,0.039776,0.0994095,0.788457) aimValid=1 aimXYZ=(-0.155443,-0.790997,-0.200205) aimQuatXYZW=(0.134821,-0.0582377,0.100194,0.98407) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(0.13052,-0.804293,-0.0633721) gripQuatXYZW=(0.632417,-0.152336,0.00642689,0.759474) aimValid=1 aimXYZ=(0.136193,-0.762185,-0.0913748) aimQuatXYZW=(0.170872,-0.0925296,-0.0632091,0.9789) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.18212,-0.829447,-0.312868) gripQuatXYZW=(0.494704,-0.131892,-0.429558,0.743877) aimValid=1 aimXYZ=(-0.158068,-0.810435,-0.353482) aimQuatXYZW=(0.0373304,0.0615716,-0.440001,0.895106) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(-0.0770292,-0.825457,-0.316892) gripQuatXYZW=(0.451496,0.0993672,0.534422,0.707581) aimValid=1 aimXYZ=(-0.0963959,-0.808923,-0.360949) aimQuatXYZW=(0.0148259,-0.144408,0.513642,0.845635) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.17864,-0.839397,-0.344885) gripQuatXYZW=(0.412372,-0.23729,-0.387316,0.789702) aimValid=1 aimXYZ=(-0.149491,-0.832154,-0.385962) aimQuatXYZW=(-0.0574972,-0.0506554,-0.451993,0.888724) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(-0.0787964,-0.83196,-0.323895) gripQuatXYZW=(0.394592,0.207589,0.404453,0.798513) aimValid=1 aimXYZ=(-0.10464,-0.82501,-0.367176) aimQuatXYZW=(-0.0772808,0.0163421,0.451119,0.888961) triggerActive=1 trigger=0
+[XRInput] Left gripValid=1 gripXYZ=(-0.178496,-0.839078,-0.344498) gripQuatXYZW=(0.41237,-0.237287,-0.387302,0.789711) aimValid=1 aimXYZ=(-0.149347,-0.831835,-0.385575) aimQuatXYZW=(-0.0575024,-0.0506597,-0.451979,0.888731) triggerActive=1 trigger=0
+[XRInput] Right gripValid=1 gripXYZ=(-0.0788008,-0.831961,-0.323897) gripQuatXYZW=(0.394593,0.20759,0.404452,0.798512) aimValid=1 aimXYZ=(-0.104645,-0.825011,-0.367178) aimQuatXYZW=(-0.0772794,0.016344,0.451119,0.888961) triggerActive=1 trigger=0

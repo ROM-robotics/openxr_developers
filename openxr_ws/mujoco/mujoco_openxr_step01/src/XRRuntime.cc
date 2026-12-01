@@ -1,0 +1,546 @@
+#include "XRRuntime.hh"
+
+#include <GL/gl.h>
+#include <GL/glx.h>
+#include <X11/Xlib.h>
+
+#define XR_USE_PLATFORM_XLIB
+#define XR_USE_GRAPHICS_API_OPENGL
+#include <openxr/openxr_platform.h>
+
+#include <algorithm>
+#include <cstring>
+#include <iostream>
+#include <sstream>
+#include <vector>
+
+XRRuntime::~XRRuntime()
+{
+    Shutdown();
+}
+
+bool XRRuntime::Initialize()
+{
+    if (initialized_)
+    {
+        return true;
+    }
+
+    uint32_t extensionCount = 0;
+    XrResult result = xrEnumerateInstanceExtensionProperties(
+        nullptr, 0, &extensionCount, nullptr);
+
+    if (XR_FAILED(result))
+    {
+        return Fail("Extension enumeration", result);
+    }
+
+    std::vector<XrExtensionProperties> extensions(
+        extensionCount, {XR_TYPE_EXTENSION_PROPERTIES});
+
+    result = xrEnumerateInstanceExtensionProperties(
+        nullptr, extensionCount, &extensionCount, extensions.data());
+
+    if (XR_FAILED(result))
+    {
+        return Fail("Extension properties", result);
+    }
+
+    const bool openGlSupported = std::any_of(
+        extensions.begin(),
+        extensions.end(),
+        [](const XrExtensionProperties &extension)
+        {
+            return std::strcmp(
+                extension.extensionName,
+                XR_KHR_OPENGL_ENABLE_EXTENSION_NAME) == 0;
+        });
+
+    if (!openGlSupported)
+    {
+        status_ = "OpenGL extension not supported";
+        return false;
+    }
+
+    const char *enabledExtensions[] = {
+        XR_KHR_OPENGL_ENABLE_EXTENSION_NAME
+    };
+
+    XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
+    std::strncpy(
+        createInfo.applicationInfo.applicationName,
+        "MujocoOpenXR",
+        XR_MAX_APPLICATION_NAME_SIZE - 1);
+    createInfo.applicationInfo.applicationVersion = 1;
+    createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
+    createInfo.enabledExtensionCount = 1;
+    createInfo.enabledExtensionNames = enabledExtensions;
+
+    result = xrCreateInstance(&createInfo, &instance_);
+    if (XR_FAILED(result))
+    {
+        return Fail("xrCreateInstance", result);
+    }
+
+    XrInstanceProperties instanceProperties{
+        XR_TYPE_INSTANCE_PROPERTIES
+    };
+    result = xrGetInstanceProperties(instance_, &instanceProperties);
+    if (XR_FAILED(result))
+    {
+        return Fail("xrGetInstanceProperties", result);
+    }
+
+    XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
+    systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
+
+    result = xrGetSystem(instance_, &systemInfo, &systemId_);
+    if (XR_FAILED(result))
+    {
+        return Fail("xrGetSystem", result);
+    }
+
+    XrSystemProperties systemProperties{XR_TYPE_SYSTEM_PROPERTIES};
+    result = xrGetSystemProperties(
+        instance_, systemId_, &systemProperties);
+    if (XR_FAILED(result))
+    {
+        return Fail("xrGetSystemProperties", result);
+    }
+
+    PFN_xrGetOpenGLGraphicsRequirementsKHR getGraphicsRequirements =
+        nullptr;
+    result = xrGetInstanceProcAddr(
+        instance_,
+        "xrGetOpenGLGraphicsRequirementsKHR",
+        reinterpret_cast<PFN_xrVoidFunction *>(
+            &getGraphicsRequirements));
+
+    if (XR_FAILED(result) || !getGraphicsRequirements)
+    {
+        return Fail(
+            "OpenGL function lookup",
+            XR_FAILED(result) ? result : XR_ERROR_FUNCTION_UNSUPPORTED);
+    }
+
+    XrGraphicsRequirementsOpenGLKHR requirements{
+        XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_KHR
+    };
+    result = getGraphicsRequirements(
+        instance_, systemId_, &requirements);
+    if (XR_FAILED(result))
+    {
+        return Fail("OpenGL graphics requirements", result);
+    }
+
+    std::ostringstream output;
+    output << "Runtime: " << instanceProperties.runtimeName
+           << "\nSystem: " << systemProperties.systemName
+           << "\nOpenGL Extension: Supported"
+           << "\nMinimum OpenGL: "
+           << XR_VERSION_MAJOR(requirements.minApiVersionSupported)
+           << "."
+           << XR_VERSION_MINOR(requirements.minApiVersionSupported)
+           << "\nMaximum Tested OpenGL: "
+           << XR_VERSION_MAJOR(requirements.maxApiVersionSupported)
+           << "."
+           << XR_VERSION_MINOR(requirements.maxApiVersionSupported)
+           << "\nOpenXR Runtime Ready";
+
+    status_ = output.str();
+    initialized_ = true;
+    return true;
+}
+
+bool XRRuntime::ProbeGraphicsContext() const
+{
+    Display *display = glXGetCurrentDisplay();
+    GLXContext context = glXGetCurrentContext();
+    GLXDrawable drawable = glXGetCurrentDrawable();
+
+    if (!display || !context || !drawable)
+    {
+        std::cout << "[XRRuntime] No current GLX context" << std::endl;
+        return false;
+    }
+
+    std::cout << "[XRRuntime] GLX Context Ready\n"
+              << "OpenGL Vendor: " << glGetString(GL_VENDOR)
+              << "\nOpenGL Renderer: " << glGetString(GL_RENDERER)
+              << "\nOpenGL Version: " << glGetString(GL_VERSION)
+              << std::endl;
+
+    return true;
+}
+
+bool XRRuntime::CreateSessionFromCurrentContext()
+{
+    if (session_ != XR_NULL_HANDLE)
+    {
+        return true;
+    }
+
+    if (!initialized_)
+    {
+        status_ = "OpenXR runtime is not initialized";
+        return false;
+    }
+
+    if (!ProbeGraphicsContext())
+    {
+        status_ = "No current GLX context in render loop";
+        return false;
+    }
+
+    Display *display = glXGetCurrentDisplay();
+    GLXContext context = glXGetCurrentContext();
+    GLXDrawable drawable = glXGetCurrentDrawable();
+    int configId = 0;
+    int screen = 0;
+
+    if (glXQueryContext(display, context, GLX_FBCONFIG_ID, &configId) != 0 ||
+        glXQueryContext(display, context, GLX_SCREEN, &screen) != 0)
+    {
+        status_ = "GLX context query failed";
+        return false;
+    }
+
+    const int attributes[] = {GLX_FBCONFIG_ID, configId, None};
+    int configCount = 0;
+    GLXFBConfig *configs = glXChooseFBConfig(
+        display, screen, attributes, &configCount);
+
+    if (!configs || configCount == 0)
+    {
+        if (configs)
+        {
+            XFree(configs);
+        }
+
+        status_ = "GLX FBConfig not found";
+        return false;
+    }
+
+    const GLXFBConfig config = configs[0];
+    XFree(configs);
+
+    int visualId = 0;
+    if (glXGetFBConfigAttrib(
+            display, config, GLX_VISUAL_ID, &visualId) != 0 ||
+        visualId == 0)
+    {
+        status_ = "GLX Visual ID unavailable";
+        return false;
+    }
+
+    XrGraphicsBindingOpenGLXlibKHR binding{
+        XR_TYPE_GRAPHICS_BINDING_OPENGL_XLIB_KHR
+    };
+    binding.xDisplay = display;
+    binding.visualid = visualId;
+    binding.glxFBConfig = config;
+    binding.glxDrawable = drawable;
+    binding.glxContext = context;
+
+    XrSessionCreateInfo createInfo{XR_TYPE_SESSION_CREATE_INFO};
+    createInfo.next = &binding;
+    createInfo.systemId = systemId_;
+
+    XrResult result = xrCreateSession(instance_, &createInfo, &session_);
+    if (XR_FAILED(result))
+    {
+        session_ = XR_NULL_HANDLE;
+        return Fail("xrCreateSession", result);
+    }
+
+    XrReferenceSpaceCreateInfo spaceInfo{
+        XR_TYPE_REFERENCE_SPACE_CREATE_INFO
+    };
+    spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+    spaceInfo.poseInReferenceSpace.orientation.w = 1.0f;
+
+    result = xrCreateReferenceSpace(session_, &spaceInfo, &localSpace_);
+    if (XR_FAILED(result))
+    {
+        DestroySession();
+        return Fail("Reference space creation", result);
+    }
+
+    status_ = "OpenXR Session Created Successfully";
+    std::cout << "[XRRuntime] " << status_ << std::endl;
+    return true;
+}
+
+bool XRRuntime::PollEvents()
+{
+    if (instance_ == XR_NULL_HANDLE)
+    {
+        return false;
+    }
+
+    XrEventDataBuffer event{XR_TYPE_EVENT_DATA_BUFFER};
+    while (true)
+    {
+        event = {};
+        event.type = XR_TYPE_EVENT_DATA_BUFFER;
+
+        XrResult result = xrPollEvent(instance_, &event);
+        if (result == XR_EVENT_UNAVAILABLE)
+        {
+            break;
+        }
+
+        if (XR_FAILED(result))
+        {
+            status_ = "xrPollEvent failed: " +
+                std::to_string(static_cast<int>(result));
+            return false;
+        }
+
+        if (event.type == XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING)
+        {
+            status_ = "OpenXR instance loss pending";
+            Shutdown();
+            return false;
+        }
+
+        if (event.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
+        {
+            continue;
+        }
+
+        const auto *stateEvent =
+            reinterpret_cast<const XrEventDataSessionStateChanged *>(
+                &event);
+        if (stateEvent->session != session_)
+        {
+            continue;
+        }
+
+        sessionState_ = stateEvent->state;
+        std::cout << "[XRRuntime] Session state: "
+                  << static_cast<int>(sessionState_) << std::endl;
+
+        switch (sessionState_)
+        {
+            case XR_SESSION_STATE_READY:
+            {
+                XrSessionBeginInfo beginInfo{
+                    XR_TYPE_SESSION_BEGIN_INFO
+                };
+                beginInfo.primaryViewConfigurationType =
+                    XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+
+                result = xrBeginSession(session_, &beginInfo);
+                if (XR_FAILED(result))
+                {
+                    status_ = "xrBeginSession failed: " +
+                        std::to_string(static_cast<int>(result));
+                    return false;
+                }
+
+                sessionRunning_ = true;
+                frameCount_ = 0;
+                std::cout << "[XRRuntime] Session started" << std::endl;
+                break;
+            }
+
+            case XR_SESSION_STATE_STOPPING:
+                if (sessionRunning_)
+                {
+                    result = xrEndSession(session_);
+                    if (XR_FAILED(result))
+                    {
+                        status_ = "xrEndSession failed: " +
+                            std::to_string(static_cast<int>(result));
+                        return false;
+                    }
+                }
+
+                sessionRunning_ = false;
+                std::cout << "[XRRuntime] Session ended" << std::endl;
+                break;
+
+            case XR_SESSION_STATE_EXITING:
+            case XR_SESSION_STATE_LOSS_PENDING:
+                DestroySession();
+                status_ = "OpenXR session closed";
+                return true;
+
+            default:
+                break;
+        }
+    }
+
+    if (exitRequested_ &&
+        sessionState_ == XR_SESSION_STATE_IDLE &&
+        !sessionRunning_)
+    {
+        DestroySession();
+        status_ = "OpenXR Session Stopped";
+    }
+
+    return true;
+}
+
+bool XRRuntime::RequestStop()
+{
+    if (session_ == XR_NULL_HANDLE)
+    {
+        return true;
+    }
+
+    if (exitRequested_)
+    {
+        return true;
+    }
+
+    if (!sessionRunning_)
+    {
+        DestroySession();
+        return true;
+    }
+
+    const XrResult result = xrRequestExitSession(session_);
+    if (XR_FAILED(result))
+    {
+        status_ = "xrRequestExitSession failed: " +
+            std::to_string(static_cast<int>(result));
+        return false;
+    }
+
+    exitRequested_ = true;
+    return true;
+}
+
+bool XRRuntime::RenderFrame()
+{
+    if (!sessionRunning_ || session_ == XR_NULL_HANDLE)
+    {
+        return false;
+    }
+
+    XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
+    XrFrameState frameState{XR_TYPE_FRAME_STATE};
+    XrResult result = xrWaitFrame(session_, &waitInfo, &frameState);
+    if (XR_FAILED(result))
+    {
+        status_ = "xrWaitFrame failed: " +
+            std::to_string(static_cast<int>(result));
+        return false;
+    }
+
+    XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
+    result = xrBeginFrame(session_, &beginInfo);
+    if (XR_FAILED(result))
+    {
+        status_ = "xrBeginFrame failed: " +
+            std::to_string(static_cast<int>(result));
+        return false;
+    }
+
+    XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
+    endInfo.displayTime = frameState.predictedDisplayTime;
+    endInfo.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+    endInfo.layerCount = 0;
+    endInfo.layers = nullptr;
+
+    result = xrEndFrame(session_, &endInfo);
+    if (XR_FAILED(result))
+    {
+        status_ = "xrEndFrame failed: " +
+            std::to_string(static_cast<int>(result));
+        return false;
+    }
+
+    ++frameCount_;
+    if (frameCount_ % 120 == 0)
+    {
+        std::cout << "[XRRuntime] Frame: " << frameCount_
+                  << " | shouldRender: " << frameState.shouldRender
+                  << " | predictedDisplayTime: "
+                  << frameState.predictedDisplayTime
+                  << std::endl;
+    }
+
+    return true;
+}
+
+void XRRuntime::DestroySession()
+{
+    if (localSpace_ != XR_NULL_HANDLE)
+    {
+        xrDestroySpace(localSpace_);
+        localSpace_ = XR_NULL_HANDLE;
+    }
+
+    if (session_ != XR_NULL_HANDLE)
+    {
+        xrDestroySession(session_);
+        session_ = XR_NULL_HANDLE;
+    }
+
+    sessionRunning_ = false;
+    sessionState_ = XR_SESSION_STATE_UNKNOWN;
+    exitRequested_ = false;
+    frameCount_ = 0;
+}
+
+void XRRuntime::Shutdown()
+{
+    DestroySession();
+
+    if (instance_ != XR_NULL_HANDLE)
+    {
+        xrDestroyInstance(instance_);
+        instance_ = XR_NULL_HANDLE;
+    }
+
+    systemId_ = XR_NULL_SYSTEM_ID;
+    initialized_ = false;
+}
+
+bool XRRuntime::Fail(
+    const std::string &message,
+    XrResult result)
+{
+    status_ = message + " failed: " +
+        std::to_string(static_cast<int>(result));
+    Shutdown();
+    return false;
+}
+
+bool XRRuntime::IsInitialized() const
+{
+    return initialized_;
+}
+
+bool XRRuntime::IsSessionRunning() const
+{
+    return sessionRunning_;
+}
+
+XrInstance XRRuntime::GetInstance() const
+{
+    return instance_;
+}
+
+XrSystemId XRRuntime::GetSystemId() const
+{
+    return systemId_;
+}
+
+XrSession XRRuntime::GetSession() const
+{
+    return session_;
+}
+
+XrSpace XRRuntime::GetLocalSpace() const
+{
+    return localSpace_;
+}
+
+std::string XRRuntime::GetStatus() const
+{
+    return status_;
+}

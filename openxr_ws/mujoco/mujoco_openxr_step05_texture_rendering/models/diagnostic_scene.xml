@@ -1,0 +1,30 @@
+<mujoco model="texture_diagnostic">
+  <!-- XRCamera stereo texture rendering diagnostic အတွက် သီးခြား scene။
+       diagnostic_box သည် emission ပါသော material သုံးထားသဖြင့်
+       light direction နှင့် မသက်ဆိုင်ဘဲ pixel validation တွက်ချက်နိုင်သည်။ -->
+  <visual>
+    <global offwidth="1024" offheight="1024" />
+    <headlight ambient="0.3 0.3 0.3" diffuse="0.6 0.6 0.6" />
+  </visual>
+
+  <asset>
+    <material name="diagnostic_glow" rgba="0.05 0.05 0.9 1" emission="1" />
+  </asset>
+
+  <worldbody>
+    <light pos="3 0 3" dir="0 0 -1" diffuse="1 1 1" />
+    <geom name="ground" type="plane" size="5 5 0.1" rgba="0.2 0.2 0.2 1" />
+
+    <body name="diagnostic_box" pos="3 0 1.6">
+      <geom name="diagnostic_box_geom" type="box" size="0.3 0.3 0.3"
+        material="diagnostic_glow" />
+    </body>
+
+    <!-- Eye နှစ်ဖက်စလုံး x=0 မှ +X ဖက်ရှိ box ကို ကြည့်ထားသည်
+         (IPD 0.064 m)။ -->
+    <camera name="xr_left_eye" pos="0 0.032 1.6" xyaxes="0 -1 0 0 0 1"
+      fovy="45" />
+    <camera name="xr_right_eye" pos="0 -0.032 1.6" xyaxes="0 -1 0 0 0 1"
+      fovy="45" />
+  </worldbody>
+</mujoco>

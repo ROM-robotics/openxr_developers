@@ -27,4 +27,4 @@
 - [./readme/mujoco/08_texture_transfer.md](./readme/mujoco/08_texture_transfer.md) — MuJoCo step08 temporary framebuffer blit diagnostic။
 - [./readme/mujoco/09_render_copy_to_openxr.md](./readme/mujoco/09_render_copy_to_openxr.md) — MuJoCo step09 eye texture ကို OpenXR swapchain သို့ copy လုပ်ခြင်း။
 - [./readme/mujoco/10_stereo_projection_layer_submission.md](./readme/mujoco/10_stereo_projection_layer_submission.md) — MuJoCo step10 stereo projection layer submission။
-- [./readme/mujoco/11_continuous_stereo_rendering.md](./readme/mujoco/11_continuous_stereo_rendering.md) — MuJoCo step11 rate-limited continuous stereo rendering။
+- [./readme/mujoco/11_continuous_stereo_rendering.md](./readme/mujoco/11_continuous_stereo_rendering.md) — MuJoCo step11 rate-limited continuous stereo rendering + mocap-driven head tracking/Quest auto calibration wizard။

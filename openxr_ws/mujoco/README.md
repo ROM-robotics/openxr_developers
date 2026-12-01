@@ -15,4 +15,4 @@ gz-harmonic series ([openxr_ws/gz-harmonic](../gz-harmonic)) ၏ step01-11 incre
 - [mujoco_openxr_step08_texture_transfer](./mujoco_openxr_step08_texture_transfer) — [temporary framebuffer blit diagnostic](../../readme/mujoco/08_texture_transfer.md)
 - [mujoco_openxr_step09_render_copy_to_openxr](./mujoco_openxr_step09_render_copy_to_openxr) — [eye texture ကို OpenXR swapchain သို့ copy](../../readme/mujoco/09_render_copy_to_openxr.md)
 - [mujoco_openxr_step10_stereo_projection_layer_submission](./mujoco_openxr_step10_stereo_projection_layer_submission) — [stereo projection layer submission](../../readme/mujoco/10_stereo_projection_layer_submission.md)
-- [mujoco_openxr_step11_continuous_stereo_rendering](./mujoco_openxr_step11_continuous_stereo_rendering) — [rate-limited continuous stereo rendering](../../readme/mujoco/11_continuous_stereo_rendering.md)
+- [mujoco_openxr_step11_continuous_stereo_rendering](./mujoco_openxr_step11_continuous_stereo_rendering) — [rate-limited continuous stereo rendering + mocap head tracking/Quest auto calibration](../../readme/mujoco/11_continuous_stereo_rendering.md)

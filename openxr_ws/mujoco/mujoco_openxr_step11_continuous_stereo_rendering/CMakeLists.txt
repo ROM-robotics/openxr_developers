@@ -72,6 +72,17 @@ if(BUILD_TESTING)
     set_tests_properties(TextureRenderingDiagnostic PROPERTIES
         SKIP_RETURN_CODE 77
     )
+
+    add_executable(QuestCalibrationTest
+        tests/QuestCalibrationTest.cc
+        src/QuestCalibration.cc
+    )
+    target_include_directories(QuestCalibrationTest PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    add_test(NAME QuestCalibrationTest COMMAND QuestCalibrationTest)
+    # Two real 10-second holds + margin.
+    set_tests_properties(QuestCalibrationTest PROPERTIES TIMEOUT 30)
 endif()
 
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/models

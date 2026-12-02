@@ -46,7 +46,7 @@ FROM ubuntu:${UBUNTU_VERSION} AS openxr-build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build pkg-config python3 \
-        libx11-dev libgl-dev libxxf86vm-dev libxrandr-dev \
+        libx11-dev libgl-dev libxxf86vm-dev libxrandr-dev libxcb-glx0-dev \
     && rm -rf /var/lib/apt/lists/*
 COPY openxr_sdk_source /src/openxr_sdk_source
 RUN cmake -S /src/openxr_sdk_source -B /src/openxr_build -GNinja \

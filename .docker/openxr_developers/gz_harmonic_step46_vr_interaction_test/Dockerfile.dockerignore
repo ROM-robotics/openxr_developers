@@ -9,6 +9,5 @@ openxr_ws/mujoco
 openxr_ws/bash
 openxr_ws/gz-harmonic/*
 !openxr_ws/gz-harmonic/gazebo_openxr_step46_VR_Interaction
-openxr_sdk_source/specification
 wivrn/.github
 wivrn/images

@@ -1,7 +1,7 @@
 -   romrobotics/openxr_developers:gz_harmonic_step46_vr_interaction_test image တည်ဆောက်ရန်
 -   ubuntu 22.04,gazebo harmonics,metaQuest3s အသုံးပြုမည်။
 - [Dockerfile.dockerignore](./Dockerfile.dockerignore) မှာ `openxr_sdk_source/specification` ကို မဖယ်ပါနှင့်။ OpenXR version ဖတ်ရန် `registry/xr.xml` နှင့် headers ထုတ်ရန် `scripts/` လိုအပ်သည်။ ဤ source များသည် build stage မှာသာ ပါပြီး final image ထဲ မပါပါ။
-- [Dockerfile](./Dockerfile) ရဲ့ `openxr-build` stage မှာ `xcb/glx.h` အတွက် `libxcb-glx0-dev` လိုအပ်သည်။
+- [Dockerfile](./Dockerfile) တွင် `git clone` (`GnuTLS` handshake error) နှင့် ပိတ်ဆို့နေတတ်သော Launchpad PPA အစား retry ပါသည့် `curl` (`OpenSSL`) archive download များ၊ `apt.llvm.org` မှ `clang-19` (`libc++`)၊ `libxcb-glx0-dev`၊ `libopengl-dev` နှင့် `bsdextrautils` တို့ကို အသုံးပြုထားသည်။
 -   gz_harmonic/gazebo_openxr_step46_VR_Interaction/README.md ထဲက 
 ```bash
 # change world name

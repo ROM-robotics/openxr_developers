@@ -82,3 +82,38 @@ Project: `openxr_ws/gz-harmonic/gazebo_openxr_step43_Thumbstick_Haptics/`။ Ste
 - Test: fake runtime test သည် `GZ_OPENXR_RENDER_SCALE=2` ကိုသတ်မှတ်ပြီး swapchain အရွယ်အစားကို 2 ဆ ဖြစ်ကြောင်းစစ်သည်။ ctest 12/12 pass။
 - မှတ်ချက်: WiVRn server session ပြတ်လျှင် `~/.config/openxr/1/active_runtime.json` ပျောက်ပြီး Gazebo သည် `Extension enumeration failed: -51` ပေးသည်။ Quest ထဲက WiVRn app ကို ပြန်ချိတ်ရန်လို သည်။
 
+
+## $\color{red}{\text{Step 44 VR Dashboard}}$
+
+Project: `openxr_ws/gz-harmonic/gazebo_openxr_step44_VR_Dashboard/`။ Step 43 ကို ကူးယူပြီးဆက်လုပ်ထားပြီး Step 43 မူရင်းကို မပြင်ပါ။ အသေးစိတ်: [readme/gz-harmonic/44_VRDashboard.md](./readme/gz-harmonic/44_VRDashboard.md)။
+
+- VR ထဲတွင် dashboard ကို OpenXR quad composition layer အဖြစ်ပြသည်။ Robot position၊ velocity၊ joint angle၊ motor temperature၊ battery၊ collision နှင့် CPU/GPU၊ FPS/frame time၊ network latency ပါသည်။
+- Robot မရှိသေးသောကြောင့် robot data နှင့် network latency သည် sample (invented) ဖြစ်ပြီး dashboard ပေါ်တွင် `SAMPLE DATA` ဟုပြသည်။ CPU (`/proc/stat`)၊ GPU (NVML)၊ FPS/frame time (`XRRuntime`) သာ အစစ်။
+- Class: `Telemetry.hh` (data struct)၊ `RobotTelemetrySource` (`Sample...` နှင့် အလွတ် `Gazebo...` skeleton)၊ `SystemMonitor`၊ `NetworkLatencyProbe`၊ `DashboardRenderer` (QPainter)၊ `XRDashboard` (worker thread၊ 4 Hz)၊ `XRQuadLayer`။ `GZ_OPENXR_DASHBOARD_SOURCE=gazebo` ဖြင့် robot source ပြောင်းနိုင်သည်။
+- ဘယ်လက် thumbstick click ဖြင့် Wrist၊ HUD၊ Off ပြောင်းသည်။
+- Quest screenshot တွင် dashboard ပေါ်ကြောင်းတွေ့ရသော်လည်း အပေါ်အောက်ပြောင်းပြန်ဖြစ်နေသဖြင့် upload တွင် အတန်းလှန်ထားသည်။ ပြင်ပြီးနောက် Quest ထဲတွင် မစစ်ရသေးပါ၊ ပုံ အနည်းငယ်ဝါးနေခြင်းကိုလည်း ဆက်စစ်ရန်ကျန်သည်။
+- ctest 14/14 pass။
+
+## $\color{red}{\text{Step 45 Quest Button Mapping}}$
+
+Project: `openxr_ws/gz-harmonic/gazebo_openxr_step45_Button_Mapping/`။ Step 44 ကို ကူးယူပြီးဆက်လုပ်ထားပြီး Step 44 မူရင်းကို မပြင်ပါ။ အသေးစိတ်: [readme/gz-harmonic/45_ButtonMapping.md](./readme/gz-harmonic/45_ButtonMapping.md)။
+
+- ခလုတ်များ: Right Trigger = Select၊ Left Trigger = Sprint (လျှောက်ခြင်း 2.5 ဆ)၊ Grip နှစ်ဖက် = Grab၊ A = Pause/Play၊ B = Recenter၊ X = Dashboard mode ပြောင်း၊ Y = ResetWorld။ Thumbstick နှစ်ဖက်သည် လျှောက်/လှည့်အတိုင်း။ Stick click နှစ်ခု၏ အရင်တာဝန်ကို ဖယ်ထားသည်။
+- `XRInput` တွင် X/Y/A/B (`/input/x|y|a|b/click`) action ထည့်သည်။ `XRControls` (Button၊ Action၊ binding table) သည် mapping ဆုံးဖြတ်ချက်အားလုံးကို တစ်နေရာတည်းထားသည်။ `GazeboOpenXR::UpdateControls()` ၏ `switch` တစ်ခုက action တစ်ခုချင်း ဘာလုပ်သည်ကို ခေါ်သည်။ အရင် `XRCamera` ထဲရှိ stick click pause ကို ဖယ်သည်။
+- `config/controls.conf` (`Pause = A` ပုံစံ၊ `None` ဖြင့်ပိတ်၊ မဖော်ပြသည်က default) ဖြင့် build မပြန်ဘဲ ပြောင်းနိုင်သည်။ `gg` က `GZ_OPENXR_CONTROLS` အဖြစ်ပေးသည်။ ပို့ပေးသောဖိုင်သည် default နှင့်တူကြောင်း test ကစစ်သည်။
+- `XRWorldBridge::ResetWorld()` (`/world/<name>/control` သို့ `reset { all: true }`) ထည့်သည်။
+- ctest 15/15 pass။ Live တွင် `controls.conf` load ပြီး ခလုတ်ရှစ်ခု log ပေါ်ကြောင်း အတည်ပြုသည်။ ခလုတ်များကို Quest ထဲတွင် မစမ်းရသေးပါ။
+- Gazebo GUI: `config/gui.config` မှ World (component inspector) နှင့် Entity tree ကိုဖယ်ပြီး Gazebo OpenXR panel ကို docked ဖြင့် auto ပြသည်။ `~/.bash_vr` ၏ `gg` သည် `--gui-config` မပါသော alias ဟောင်းဖြစ်နေသဖြင့် `gg()` function (WiVRn မပွင့်သေးလျှင်ဖွင့်ပေး) ဖြင့် အစားထိုးသည်။ Screenshot ဖြင့် panel ပြောင်းကြောင်းအတည်ပြုသည်။
+
+## $\color{red}{\text{Step 46 VR Object Interaction}}$
+
+Project: `openxr_ws/gz-harmonic/gazebo_openxr_step46_VR_Interaction/`။ Step 45 ကို ကူးယူပြီးဆက်လုပ်ထားပြီး Step 45 မူရင်းကို မပြင်ပါ။ အသေးစိတ်: [readme/gz-harmonic/46_VRObjectInteraction.md](./readme/gz-harmonic/46_VRObjectInteraction.md)။ ခလုတ် mapping နှင့် `controls.conf` မပြောင်းပါ။
+
+- Flow: ray ညွှန် (hover အဝါ) → Right Trigger ရွေး (အစိမ်း) → Grip ကိုင် (cyan) → Grip လွှတ်။ Grab သည် ရွေးထားသော object ကိုသာ၊ model တစ်ခုကို လက်တစ်ဖက်သာ ကိုင်နိုင်သည်။ Selection ကို လက်နှစ်ဖက်မျှဝေ၊ ကိုင်စဉ် မပြောင်း။
+- Client ကို `XRRaycast` (`GZ_OPENXR_RAY_DISTANCE`)၊ `XRObjectGrab` + `XRObjectTransform` (grab offset)၊ `XRInteractionState` (Idle/Hovering/Selected/Grabbed/Manipulating/Releasing) ခွဲပြီး `XRInteractionManager` က ချိတ်သည်။ `XRControls` ထဲ interaction logic မထည့်ပါ။
+- Physics: Step 45 ၏ `set_pose` တစ်ခုတည်းသည် gravity velocity စုပုံပြီး လက်ဦးနှုန်းမပေးနိုင်သဖြင့် server-side `VRGrabSystem` plugin ထည့်သည်။ ကိုင်စဉ် `Model::SetWorldPoseCmd` + link velocity 0၊ လွှတ်လျှင် လက်ဦးနှုန်း (အများဆုံး 4 m/s) ပေးပြီး physics ပြန်၊ hold message 0.3 s ရပ်လျှင် (tracking ပျောက်) velocity 0 ဖြင့်လွှတ်။ `/xr/grab/{hold,release,eligible}` topic သုံးသည်။ Plugin မရှိသော world တွင် `set_pose` ကိုသာသုံး။
+- Highlight သည် object ၏ material မထိသော သီးသန့် AABB wireframe overlay box (hover အဝါ၊ ရွေးအစိမ်း၊ ကိုင် cyan)။ Mesh outline မဟုတ်။
+- Test world `worlds/vr_interaction.sdf` (`actor.sdf` သည် dynamic object မရှိ): table၊ dynamic object ခြောက်ခု၊ target pad၊ wall (static, ရွေးမရ)။ `gg` သည် ၎င်းကို default ဖွင့်ပြီး `GZ_SIM_SYSTEM_PLUGIN_PATH` ပေး။ `~/.bash_vr` နှင့် repo ၏ bash ဖိုင်နှစ်ခုလုံး တူအောင်ပြင်။
+- ctest 17/17 pass (VRGrabSystemTest headless physics၊ XRObjectGrabTest၊ XRInteractionManagerTest ချဲ့၊ XRWorldBridgeTest plugin protocol)။ Server ကို `gz topic` ဖြင့်စမ်းပြီး hold (z 1.5996 မကျ) နှင့် release (ကြမ်းပြင်သို့ကျ) အတည်ပြု။ GUI+server load log စစ်။
+- **Quest ထဲတွင် မစမ်းရသေးပါ** (headset adb `unauthorized`၊ OpenXR runtime မရှိ)။ ပစ်ခြင်း velocity frame၊ contact တည်ငြိမ်မှု၊ table အမြင့်/အကွာအဝေးကို user ထံမှ အတည်ပြုရန်။ Request စာသား "The manager must:" တွင်ပြတ်သွားသဖြင့် ရှေ့ပိုင်း requirement များအတိုင်း ဆက်လုပ်ထားသည်။
+

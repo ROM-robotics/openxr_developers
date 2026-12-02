@@ -32,6 +32,7 @@ public:
 private:
     XrSwapchain swapchain_ = XR_NULL_HANDLE;
     std::vector<uint32_t> textures_;
+    std::vector<uint8_t> flipped_;
     uint32_t width_ = 0;
     uint32_t height_ = 0;
     bool uploaded_ = false;

@@ -3,13 +3,25 @@ export GZ_GUI_PLUGIN_PATH="$PWD/build:$GZ_GUI_PLUGIN_PATH"
 export GZ_VR_PROJECT_DIR="$PWD"
 
 # Starts Gazebo with config/gui.config so the Gazebo OpenXR plugin loads automatically.
+# WiVRn is started first when it is not running yet.
 unalias gg 2>/dev/null
 gg() {
     local project="$PWD"
     [ -f "$project/config/gui.config" ] || project="$GZ_VR_PROJECT_DIR"
-    local world="${GZ_VR_WORLD:-actor.sdf}"
+    local world="$GZ_VR_WORLD"
+    [ -n "$world" ] || world="$project/worlds/vr_interaction.sdf"
+    [ -f "$world" ] || world="actor.sdf"
     [ -f "$world" ] || world="/home/mr_robot/we_work_with_models/actor.sdf"
-    GZ_GUI_PLUGIN_PATH="$project/build" gz sim --force-version 8 -v 4 \
+    if ! pgrep -f wivrn-dashboard >/dev/null; then
+        flatpak run --unset-env=LD_PRELOAD io.github.wivrn.wivrn >/dev/null 2>&1 &
+        sleep 5
+    fi
+    # Button mapping: edit config/controls.conf, no rebuild needed.
+    local controls="${GZ_OPENXR_CONTROLS:-$project/config/controls.conf}"
+    # VRGrab (server plugin for VR object grabbing) is built into $project/build.
+    GZ_OPENXR_CONTROLS="$controls" GZ_GUI_PLUGIN_PATH="$project/build" \
+        GZ_SIM_SYSTEM_PLUGIN_PATH="$project/build${GZ_SIM_SYSTEM_PLUGIN_PATH:+:$GZ_SIM_SYSTEM_PLUGIN_PATH}" \
+        gz sim --force-version 8 -v 4 \
         --gui-config "$project/config/gui.config" "$world" "$@"
 }
 

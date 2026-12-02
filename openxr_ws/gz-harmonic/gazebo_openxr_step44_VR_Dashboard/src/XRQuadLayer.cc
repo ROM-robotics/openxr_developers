@@ -8,6 +8,7 @@
 #define XR_USE_GRAPHICS_API_OPENGL
 #include <openxr/openxr_platform.h>
 
+#include <algorithm>
 #include <iostream>
 
 bool XRQuadLayer::Create(XrSession session, int64_t format, uint32_t width,
@@ -81,9 +82,15 @@ bool XRQuadLayer::Upload(const uint8_t *rgba)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         glBindTexture(GL_TEXTURE_2D, textures_[index]);
+        // OpenGL textures start at the bottom row, so the image is flipped.
+        const size_t stride = static_cast<size_t>(width_) * 4;
+        flipped_.resize(stride * height_);
+        for (uint32_t row = 0; row < height_; ++row)
+            std::copy(rgba + row * stride, rgba + (row + 1) * stride,
+                      flipped_.begin() + (height_ - 1 - row) * stride);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, static_cast<GLsizei>(width_),
                         static_cast<GLsizei>(height_), GL_RGBA,
-                        GL_UNSIGNED_BYTE, rgba);
+                        GL_UNSIGNED_BYTE, flipped_.data());
         glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
         glPixelStorei(GL_UNPACK_ALIGNMENT, previousAlignment);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, previousRowLength);

@@ -1,0 +1,6 @@
+# Container version of ~/.bash_vr: WiVRn comes from /opt/wivrn instead of the flatpak.
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export XR_RUNTIME_JSON=/opt/wivrn/share/openxr/1/openxr_wivrn.json
+export PATH="/opt/wivrn/bin:$PATH"
+echo "XR_RUNTIME_JSON=$XR_RUNTIME_JSON"

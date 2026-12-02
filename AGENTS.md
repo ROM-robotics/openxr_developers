@@ -10,3 +10,7 @@
 ### $\color{cyan}{\text{cyan title}}$
 
 - repo root ထဲက `.rom_dynamics_rules/` ထဲက Markdown files အားလုံးကို ဖတ်ပြီး လိုက်နာပါ။
+
+- markdown ထဲမှာ script run မည့် ```bash ..``` များပါရင် 
+    - repo root ကို အရင်သွားပြီး run ရန်
+    - python module များ UNSET လုပ်ရန်

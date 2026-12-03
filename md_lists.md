@@ -25,6 +25,9 @@
 - [./readme/gz-harmonic/44_VRDashboard.md](./readme/gz-harmonic/44_VRDashboard.md) — Step 44 VR ထဲက robot/system dashboard၊ sample robot source၊ quad layer။
 - [./readme/gz-harmonic/45_ButtonMapping.md](./readme/gz-harmonic/45_ButtonMapping.md) — Step 45 Quest ခလုတ် (trigger၊ grip၊ A B X Y) assign၊ `controls.conf` ဖြင့်ပြောင်းနည်း။
 - [./readme/gz-harmonic/46_VRObjectInteraction.md](./readme/gz-harmonic/46_VRObjectInteraction.md) — Step 46 VR object select၊ highlight၊ grab/release၊ VRGrab server plugin၊ `vr_interaction.sdf` test world။
+- [./readme/gz-harmonic/46_ButtonGuide.md](./readme/gz-harmonic/46_ButtonGuide.md) — Step 46 Quest ခလုတ်တစ်ခုချင်း ဘာလုပ်လဲ၊ object ကိုင်ရွှေ့နည်း၊ `controls.conf` ပြောင်းနည်း (ရိုးရိုးလမ်းညွှန်)။
+- [./readme/gz-harmonic/47_VRRobotics_Refactor.md](./readme/gz-harmonic/47_VRRobotics_Refactor.md) — Step 47 REFACTOR.md Phase 1–8 refactor မှတ်တမ်း၊ ဖိုင်ဟောင်း→အသစ် mapping၊ frame order၊ thread model၊ test ရလဒ်။
+- [./openxr_ws/VRRobotics/README.md](./openxr_ws/VRRobotics/README.md) — VRRobotics modular project ဖွဲ့စည်းပုံ၊ library dependency၊ build/test/run၊ YAML profile နှင့် bindings ပြောင်းနည်း။
 - [./readme/mujoco/00_mujoco_openxr_setup.md](./readme/mujoco/00_mujoco_openxr_setup.md) — MuJoCo/GLFW/OpenXR dependency setup နှင့် project ဖွဲ့စည်းပုံ။
 - [./readme/mujoco/01_start_mujoco_openxr_project.md](./readme/mujoco/01_start_mujoco_openxr_project.md) — MuJoCo step01 OpenXR runtime check + VR session start/stop။
 - [./readme/mujoco/02_rendering.md](./readme/mujoco/02_rendering.md) — MuJoCo step02 scene/camera discovery နှင့် OpenXR view inspection။

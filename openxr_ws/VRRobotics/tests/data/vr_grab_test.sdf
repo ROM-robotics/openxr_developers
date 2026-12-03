@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="grab_test">
+    <physics name="fast" type="dart"><max_step_size>0.001</max_step_size></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="VRGrab" name="xr::VRGrabSystem"/>
+
+    <model name="ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry></collision>
+      </link>
+    </model>
+    <model name="wall">
+      <static>true</static>
+      <pose>4 0 1 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.2 2 2</size></box></geometry></collision>
+      </link>
+    </model>
+    <model name="box">
+      <pose>0 0 3 0 0 0</pose>
+      <link name="link">
+        <inertial><mass>1</mass><inertia><ixx>0.0167</ixx><iyy>0.0167</iyy><izz>0.0167</izz></inertia></inertial>
+        <collision name="c"><geometry><box><size>0.2 0.2 0.2</size></box></geometry></collision>
+      </link>
+    </model>
+    <model name="marker">
+      <pose>2 2 3 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><sphere><radius>0.1</radius></sphere></geometry></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

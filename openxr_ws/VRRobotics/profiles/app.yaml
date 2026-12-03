@@ -1,0 +1,45 @@
+# VRRobotics application profile. Which backends, device and bindings to use.
+# Settings are read in this order: built-in defaults -> this file ->
+# GZ_OPENXR_* environment variables (see config/Settings.cc).
+profile:
+  name: quest3s_gazebo
+  version: 1
+platform:
+  os: auto                    # detect and read requirements/<os>.yaml
+simulator:
+  backend: gazebo_harmonic
+xr:
+  backend: openxr
+  device: auto                # pick devices/*.yaml by the runtime system name
+  expected_device: meta_quest_3s
+  device_profile: devices/meta_quest_touch.yaml   # used when nothing matches
+  bindings: bindings/default.yaml
+graphics:
+  stereo: true
+  render_scale: 1.0           # 1..2, multiplies the recommended eye size
+  fov_overscan: 0.15          # 0..1, extra FOV against reprojection edges
+  msaa: 4                     # 0..16
+  refresh_hz: 90
+  vsync: false                # false: GUI window vsync off so VR runs at 90 Hz
+features:
+  controller: true
+  interaction: true
+  grasping: true
+  teleporting: false          # Phase 9, not implemented yet
+  locomotion: true
+  haptic: true
+  dashboard: true
+locomotion:
+  walk_speed: 2.0             # m/s at full stick
+  sprint_multiplier: 2.5
+  turn_rate_deg: 90           # deg/s at full stick
+  deadzone: 0.15
+interaction:
+  ray_distance: 10.0          # metres
+visualization:
+  dashboard_mode: wrist       # wrist | hud | off
+  dashboard_source: sample    # sample | gazebo
+  dashboard_model: robot      # model name for the gazebo source
+  selection_color: green      # green | yellow | cyan | blue | red | white
+logging:
+  level: info                 # info | debug (debug also logs every ray hit)

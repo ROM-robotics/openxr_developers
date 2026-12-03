@@ -1,0 +1,31 @@
+# Logical input -> action, per interaction mode. Same mapping as the step 46
+# config/controls.conf. Use "Reload Bindings" in the Gazebo panel to apply
+# changes without restarting the VR session.
+#
+# Logical inputs: trigger_left trigger_right grip_left grip_right
+#                 primary_left (X) secondary_left (Y) primary_right (A)
+#                 secondary_right (B) stick_left stick_right
+#                 stick_click_left stick_click_right
+# Actions:  select grab sprint (held)
+#           pause recenter reset_world cycle_dashboard cycle_mode (pressed)
+#           walk turn (sticks only)
+# Modes:    navigate select grab teleport menu
+default_mode: navigate
+global:                          # every mode, unless the mode rebinds the input
+  stick_left: walk
+  stick_right: turn              # yaw (not vertical movement)
+  primary_right: pause           # A
+  secondary_right: recenter      # B
+  primary_left: cycle_dashboard  # X
+  secondary_left: reset_world    # Y
+modes:
+  navigate:
+    trigger_right: select
+    trigger_left: sprint
+    grip_left: grab
+    grip_right: grab
+  # A second mode, e.g. one-trigger grabbing, switched with a stick click:
+  #   global:  stick_click_right: cycle_mode
+  #   modes:
+  #     grab:
+  #       trigger_right: grab

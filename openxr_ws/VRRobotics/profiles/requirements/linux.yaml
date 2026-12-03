@@ -1,0 +1,14 @@
+# Requirements for Linux. Example values: the project owner sets the real ones.
+# Read by config/RequirementChecker (at plugin start) and tools/doctor.sh.
+enforce: warn                 # warn: log and continue | error: refuse to start
+os:
+  name: ubuntu
+  min_version: "22.04"
+openxr:
+  loader_min_version: "1.0"
+  runtime: wivrn              # substring of the active runtime manifest
+simulator:
+  gz_sim: "8"
+gpu:
+  vendor: nvidia
+  check_flatpak_gl_matches_driver: true   # checked by tools/doctor.sh only

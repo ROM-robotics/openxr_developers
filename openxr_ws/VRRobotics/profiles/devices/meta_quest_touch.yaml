@@ -1,0 +1,29 @@
+# Meta Quest Touch controllers: physical OpenXR path -> logical input.
+# A different headset needs only a new file like this one.
+name: meta_quest_touch
+system_match: [Quest, Oculus, Meta]   # runtime system name substrings
+interaction_profile: /interaction_profiles/oculus/touch_controller
+also_suggest:
+  - interaction_profile: /interaction_profiles/meta/touch_controller_plus
+    requires_extension: XR_META_touch_controller_plus
+inputs:
+  trigger_left:      /user/hand/left/input/trigger/value
+  trigger_right:     /user/hand/right/input/trigger/value
+  grip_left:         /user/hand/left/input/squeeze/value
+  grip_right:        /user/hand/right/input/squeeze/value
+  primary_left:      /user/hand/left/input/x/click      # X
+  secondary_left:    /user/hand/left/input/y/click      # Y
+  primary_right:     /user/hand/right/input/a/click     # A
+  secondary_right:   /user/hand/right/input/b/click     # B
+  stick_left:        /user/hand/left/input/thumbstick
+  stick_right:       /user/hand/right/input/thumbstick
+  stick_click_left:  /user/hand/left/input/thumbstick/click
+  stick_click_right: /user/hand/right/input/thumbstick/click
+poses:
+  grip_left:  /user/hand/left/input/grip/pose
+  grip_right: /user/hand/right/input/grip/pose
+  aim_left:   /user/hand/left/input/aim/pose
+  aim_right:  /user/hand/right/input/aim/pose
+haptics:
+  left:  /user/hand/left/output/haptic
+  right: /user/hand/right/output/haptic

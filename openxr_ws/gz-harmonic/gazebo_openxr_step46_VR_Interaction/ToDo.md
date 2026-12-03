@@ -1,17 +1,5 @@
-To Do
 
-ငါတွေ့တာက
-gazebo world  ကိုတွေ့ရတယ်။
-ray ပေါ်တယ်။ trigger  နှိပ်ရင် အရောင်ပြောင်းတယ်။
-A  ကို နှိပ်ရင် Virtual World Play/Pause,
-Grap လုပ်လို့မရဘူး
-X က Dashboard On/Off ကို left thumpstick button နဲ့ပြောင်ချင်တယ်။
+နောက်တစ်ခု က dependencies ကို ငြိမ်အောင် တစ်ခြားစက် မှာ run ရင် အဆင်ပြေရအောင် auto check and run script တစ်ခု ထားမယ်။
 
-ပစ္စည်းတွေကို Select လုပ်လို့မရဘူး။ Pointer Aim လိုက်ရင် ပစ္စည်းရဲ့ Bounding Box မပေါ်ဘူး။ 
-
-ခလုတ်တွေက နှိပ်ရင် haptic ရတယ်။ Action မဖြစ်တာ 
-
-Controller ခလုတ်တွေကို assign လုပ်ပြီးရင် VR Interaction Mode Indicator ထည့်ပါ။
-
-
-- Refactor ပြန်လုပ်ရန် ( controller, driver, visualize , interact, grasping )
+-   USB communtication ပေါ်က vr and gazebo ကြား bit/s,frame/s တို့ကိုလေ့လာရန်
+-   Wifi ေပါ်က 2.4 GHz and 5.8 GHz ကြား communtication ပေါ်က vr and gazebo ကြား bit/s,frame/s တို့ကိုလေ့လာရန်

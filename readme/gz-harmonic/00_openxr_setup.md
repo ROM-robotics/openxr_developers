@@ -1,5 +1,17 @@
 # $\color{#00c853}{\text{OpenXR setup }}$
 
+## $\color{red}{\text{အမြန် setup script}}$
+
+Ubuntu 22.04 စက်အသစ်တွင် အောက်ပါအဆင့်များ (Gazebo Harmonic၊ Qt5၊ GL/X11/Vulkan၊ yaml-cpp၊ GLFW၊ repo ထဲက OpenXR SDK ကို `/usr/local` သို့ install၊ WiVRn flatpak + NVIDIA GL runtime + `active_runtime.json`၊ adb) ကို [install_ubutnu22_depen.sh](../../openxr_ws/bash/install_ubutnu22_depen.sh) က တစ်ခါတည်း လုပ်ပေးပြီး `openxr_ws/bash/. bash_vr` ကို `~/.bash_vr` သို့ ကူးပေးသည်။ ပြီးလျှင် VRRobotics `doctor.sh` ဖြင့် စစ်ပေးသည်။
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+unset PYTHONPATH PYTHONHOME
+./openxr_ws/bash/install_ubutnu22_depen.sh                  # MuJoCo မပါ
+./openxr_ws/bash/install_ubutnu22_depen.sh --with-mujoco    # MuJoCo SDK /opt ထဲပါ
+./openxr_ws/bash/install_ubutnu22_depen.sh --bash-vr-only   # ~/.bash_vr ကိုသာ ကူး
+```
+
 
 
 ## $\color{red}{\text{၁။ လိုအပ်ချက် စစ်ဆေးခြင်း}}$

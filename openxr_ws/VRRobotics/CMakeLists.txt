@@ -1,6 +1,6 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 
-project(VRRobotics LANGUAGES CXX)
+project(VRRobotics VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,11 @@ find_package(gz-sim8 REQUIRED)
 # Every include is relative to the project root, e.g.
 #   #include "core/controller/ControllerManager.hh"
 set(VR_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Where the plugin looks for app.yaml when GZ_OPENXR_PROFILE is not set.
+# The source tree by default; packages set it to the installed profiles.
+set(VR_PROFILE_DIR "${VR_ROOT}/profiles" CACHE PATH
+    "Default directory of the YAML profiles (app.yaml)")
 
 # ---------------------------------------------------------------------------
 # vr_core: simulator-, headset- and OS-independent logic.
@@ -62,7 +67,7 @@ add_library(vr_config STATIC
 )
 target_link_libraries(vr_config PUBLIC vr_core yaml-cpp)
 target_compile_definitions(vr_config PRIVATE
-    VR_PROFILE_DIR="${VR_ROOT}/profiles")
+    VR_PROFILE_DIR="${VR_PROFILE_DIR}")
 
 # ---------------------------------------------------------------------------
 # vr_platform: OS backend, selected at compile time. Windows (WGL, registry
@@ -182,6 +187,22 @@ set_target_properties(GazeboOpenXR PROPERTIES
 add_executable(TextureRenderingDiagnostic tools/TextureRenderingDiagnostic.cc)
 target_link_libraries(TextureRenderingDiagnostic PRIVATE
     vr_gz_gui vr_graphics_gl OpenGL::GL X11::X11)
+
+# ---------------------------------------------------------------------------
+# Install layout (used by tools/build_deb.sh with prefix /opt/vrrobotics):
+#   lib/       GazeboOpenXR + VRGrab plugins, bundled OpenXR loader
+#   profiles/  YAML profiles          config/  gui.config
+#   worlds/    SDF worlds             bin/     vrrobotics-sim, vrrobotics-doctor
+# The plugins find the bundled loader through RUNPATH $ORIGIN.
+# ---------------------------------------------------------------------------
+set_target_properties(GazeboOpenXR VRGrab PROPERTIES INSTALL_RPATH "$ORIGIN")
+install(TARGETS GazeboOpenXR VRGrab LIBRARY DESTINATION lib)
+install(IMPORTED_RUNTIME_ARTIFACTS OpenXR::openxr_loader LIBRARY DESTINATION lib)
+install(DIRECTORY profiles/ DESTINATION profiles)
+install(FILES simulators/gazebo_harmonic/config/gui.config DESTINATION config)
+install(DIRECTORY simulators/gazebo_harmonic/worlds/ DESTINATION worlds)
+install(PROGRAMS tools/vrrobotics-sim DESTINATION bin)
+install(PROGRAMS tools/doctor.sh DESTINATION bin RENAME vrrobotics-doctor)
 
 include(CTest)
 if(BUILD_TESTING)

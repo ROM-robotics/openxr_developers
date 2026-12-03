@@ -8,7 +8,7 @@
 # Exit code: 0 all required checks passed, 1 at least one failed.
 
 set -u
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 PROFILE_DIR="${GZ_OPENXR_PROFILE_DIR:-$ROOT/profiles}"
 OS_FAMILY="$(uname -s | tr '[:upper:]' '[:lower:]')"
 REQ="$PROFILE_DIR/requirements/$OS_FAMILY.yaml"
@@ -51,7 +51,7 @@ if [ -r /proc/driver/nvidia/version ]; then
     driver="$(grep -oP 'Kernel Module\s+\K[0-9.]+' /proc/driver/nvidia/version)"
 fi
 if [ "$want_gpu" = "nvidia" ]; then
-    [ -n "$driver" ] && ok "NVIDIA driver $driver" || fail "NVIDIA driver not loaded"
+    if [ -n "$driver" ]; then ok "NVIDIA driver $driver"; else fail "NVIDIA driver not loaded"; fi
 else
     ok "GPU vendor requirement: ${want_gpu:-none}"
 fi
@@ -95,15 +95,28 @@ if [ "$(yaml gpu check_flatpak_gl_matches_driver)" = "true" ] && [ -n "$driver" 
     fi
 fi
 
-# 7. Build dependencies
+# 7. Source checkout: build dependencies. Installed package: runtime only.
 want_gz="$(yaml simulator gz_sim)"
-for pkg in "gz-sim$want_gz" gz-gui8 gz-rendering8 gz-transport13 gz-math7; do
-    if pkg-config --exists "$pkg" 2>/dev/null; then ok "$pkg $(pkg-config --modversion "$pkg")"
-    else fail "$pkg not found (pkg-config)"; fi
-done
-pkg-config --exists Qt5Quick 2>/dev/null && ok "Qt5 $(pkg-config --modversion Qt5Core)" || fail "Qt5 Quick not found"
-pkg-config --exists yaml-cpp 2>/dev/null && ok "yaml-cpp $(pkg-config --modversion yaml-cpp)" || fail "yaml-cpp not found (apt install libyaml-cpp-dev)"
-command -v cmake >/dev/null && ok "$(cmake --version | head -n1)" || fail "cmake not found"
+if [ -f "$ROOT/CMakeLists.txt" ]; then
+    for pkg in "gz-sim$want_gz" gz-gui8 gz-rendering8 gz-transport13 gz-math7; do
+        if pkg-config --exists "$pkg" 2>/dev/null; then ok "$pkg $(pkg-config --modversion "$pkg")"
+        else fail "$pkg not found (pkg-config)"; fi
+    done
+    if pkg-config --exists Qt5Quick 2>/dev/null; then ok "Qt5 $(pkg-config --modversion Qt5Core)"
+    else fail "Qt5 Quick not found"; fi
+    if pkg-config --exists yaml-cpp 2>/dev/null; then ok "yaml-cpp $(pkg-config --modversion yaml-cpp)"
+    else fail "yaml-cpp not found (apt install libyaml-cpp-dev)"; fi
+    if command -v cmake >/dev/null; then ok "$(cmake --version | head -n1)"
+    else fail "cmake not found"; fi
+else
+    if gz sim --force-version "$want_gz" --versions >/dev/null 2>&1; then
+        ok "gz sim $(gz sim --force-version "$want_gz" --versions 2>/dev/null | head -n1)"
+    else fail "gz sim $want_gz not runnable"; fi
+    for lib in "$ROOT"/lib/libGazeboOpenXR.so "$ROOT"/lib/libVRGrab.so; do
+        if [ -f "$lib" ] && ! ldd "$lib" | grep -q "not found"; then ok "$(basename "$lib") libraries resolve"
+        else fail "$(basename "$lib") missing or has unresolved libraries (ldd)"; fi
+    done
+fi
 
 echo
 if [ "$FAILS" -gt 0 ]; then
@@ -113,6 +126,10 @@ else
 fi
 
 # 8. Build -> ctest -> launch
+if [ "$BUILD" = 1 ] && [ ! -f "$ROOT/CMakeLists.txt" ]; then
+    echo "--build needs the VRRobotics source tree" >&2
+    exit 1
+fi
 if [ "$BUILD" = 1 ]; then
     cmake -S "$ROOT" -B "$ROOT/build" -DCMAKE_BUILD_TYPE=Release && \
     cmake --build "$ROOT/build" -j"$(nproc)" && \

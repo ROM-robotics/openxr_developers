@@ -40,7 +40,7 @@ openxr_ws/VRRobotics/
 ├── platform/linux/             LinuxPlatform၊ LinuxRuntimeDiscovery၊ LinuxGraphicsContext (GLX)၊ LinuxSystemTelemetry
 ├── graphics/opengl/            OpenGLBackend၊ TextureBlit၊ TextureValidation
 ├── profiles/                   app.yaml၊ requirements/linux.yaml၊ devices/meta_quest_touch.yaml၊ bindings/default.yaml
-├── tools/                      doctor.sh၊ TextureRenderingDiagnostic.cc
+├── tools/                      doctor.sh၊ build_deb.sh၊ vrrobotics-sim၊ TextureRenderingDiagnostic.cc
 └── tests/                      unit/၊ integration/၊ mock/၊ data/
 ```
 
@@ -139,6 +139,38 @@ unset PYTHONPATH PYTHONHOME
 ```
 
 Panel ထဲက ခလုတ်များသည် Step 46 အတိုင်းဖြစ်ပြီး **Reload Bindings** နှင့် **Mode indicator** (subtitle ဘေး) ထပ်တိုးထားသည်။
+
+## $\color{red}{\text{Debian Package}}$
+
+[tools/build_deb.sh](./tools/build_deb.sh) သည် build → ctest → `cmake --install` → `dpkg-shlibdeps` → `dpkg-deb` ဖြင့် `dist/vrrobotics-gz-harmonic_<version>_amd64.deb` ကို ထုတ်သည်။ Ubuntu 22.04 + Gazebo Harmonic စက်တိုင်းတွင် source မလိုဘဲ install လုပ်နိုင်သည်။
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+unset PYTHONPATH PYTHONHOME
+./openxr_ws/VRRobotics/tools/build_deb.sh                 # build + ctest + package
+./openxr_ws/VRRobotics/tools/build_deb.sh --skip-tests    # ctest မပါ
+./openxr_ws/VRRobotics/tools/build_deb.sh --version 0.2.0 --output /tmp/debs
+```
+
+```bash
+# GUI - target စက်ပေါ်တွင် (OSRF Gazebo apt repository ထည့်ထားရန်)
+sudo apt install ./vrrobotics-gz-harmonic_*_amd64.deb
+vrrobotics-doctor                  # runtime / driver / plugin library စစ်
+vrrobotics-sim                     # vr_interaction.sdf ဖြင့် စ
+vrrobotics-sim my_world.sdf -r     # world အခြား + gz sim argument
+```
+
+| Package ထဲ | နေရာ |
+|---|---|
+| `libGazeboOpenXR.so`၊ `libVRGrab.so` | `/opt/vrrobotics/lib` |
+| `libopenxr_loader.so.1` (repo SDK မှ၊ Ubuntu 22.04 ၏ loader ထက်သစ်) | `/opt/vrrobotics/lib` (plugin က RUNPATH `$ORIGIN` ဖြင့်ရှာ) |
+| YAML profiles | `/opt/vrrobotics/profiles` (plugin default၊ `GZ_OPENXR_PROFILE` ဖြင့်ပြောင်းနိုင်) |
+| `gui.config`၊ worlds | `/opt/vrrobotics/config`၊ `/opt/vrrobotics/worlds` |
+| `vrrobotics-sim`၊ `vrrobotics-doctor` | `/usr/bin` (symlink) |
+
+- `Depends` ကို `dpkg-shlibdeps` က linked library များမှ တွက်ပြီး Gazebo က နာမည်ဖြင့် load လုပ်သော package များ (`gz-sim8-cli`၊ `libgz-sim8-plugins`၊ `libgz-physics7-dartsim`၊ `libgz-rendering8-ogre2`၊ QML module) ကို script ထဲတွင် ထည့်ထားသည်။
+- WiVRn runtime (flatpak) နှင့် `~/.config/openxr/1/active_runtime.json` ကို package မပါပါ။ [install_ubutnu22_depen.sh](../bash/install_ubutnu22_depen.sh) သို့မဟုတ် [00_openxr_setup.md](../../readme/gz-harmonic/00_openxr_setup.md) အတိုင်း ထည့်ပါ။
+- Source tree မှ `doctor.sh` သည် build dependency များကို စစ်ပြီး install လုပ်ထားသော `vrrobotics-doctor` သည် `gz sim` နှင့် plugin library resolve ဖြစ်မဖြစ်ကိုသာ စစ်သည်။
 
 ## $\color{red}{\text{Configuration}}$
 

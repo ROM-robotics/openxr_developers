@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Starts Gazebo Harmonic with the VRRobotics VR plugins of this installation.
+#
+#   vrrobotics-sim                      bundled vr_interaction.sdf world
+#   vrrobotics-sim my_world.sdf [args]  another world (it must load
+#                                       <plugin filename="VRGrab" name="xr::VRGrabSystem"/>
+#                                       for throwable grabs); extra args go to gz sim
+#
+# The OpenXR runtime (WiVRn) must be running; check with vrrobotics-doctor.
+
+set -euo pipefail
+
+PREFIX="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+
+world="$PREFIX/worlds/vr_interaction.sdf"
+if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
+    world="$1"
+    shift
+fi
+
+export GZ_GUI_PLUGIN_PATH="$PREFIX/lib${GZ_GUI_PLUGIN_PATH:+:$GZ_GUI_PLUGIN_PATH}"
+export GZ_SIM_SYSTEM_PLUGIN_PATH="$PREFIX/lib${GZ_SIM_SYSTEM_PLUGIN_PATH:+:$GZ_SIM_SYSTEM_PLUGIN_PATH}"
+export GZ_OPENXR_PROFILE="${GZ_OPENXR_PROFILE:-$PREFIX/profiles/app.yaml}"
+
+exec gz sim --force-version 8 -v 4 --gui-config "$PREFIX/config/gui.config" \
+    "$world" "$@"

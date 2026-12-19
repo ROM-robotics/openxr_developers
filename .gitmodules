@@ -4,3 +4,6 @@
 [submodule "wivrn"]
 	path = wivrn
 	url = git@github.com:WiVRn/WiVRn.git
+[submodule ".rom_dynamics_rules"]
+	path = .rom_dynamics_rules
+	url = git@github.com:ROM-robotics/rom_dynamics_rules.git
